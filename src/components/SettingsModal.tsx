@@ -37,6 +37,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [remindPill, setRemindPill] = useState(settings.remindPill ?? false);
   const [pillTime, setPillTime] = useState(settings.pillTime || '21:00');
 
+  // AI data-sharing consent (can only be withdrawn here; it is given from the Hëna AI tab)
+  const [aiConsentGiven, setAiConsentGiven] = useState(settings.aiConsentGiven ?? false);
+
   const [discreetNotifications, setDiscreetNotifications] = useState(
     settings.discreetNotifications ?? true
   );
@@ -106,7 +109,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       remindPill,
       pillTime,
       discreetNotifications,
-      discreetText
+      discreetText,
+      aiConsentGiven,
+      aiConsentDate: aiConsentGiven ? settings.aiConsentDate : undefined
     });
     onShowToast('Cilësimet u ruajtën me sukses! ✨');
     onClose();
@@ -273,6 +278,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Hëna AI data sharing consent */}
+          <div className="space-y-2 pt-2 border-t border-white/10">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#A88BFF]" />
+                  Ndarja e të dhënave me Hëna AI
+                </h3>
+                <p className="text-[11px] text-[#AFA7CD]">
+                  {aiConsentGiven
+                    ? 'Aktive: kur përdorni Hëna AI, disa të dhëna dërgohen te Google Gemini. Çaktivizojeni për ta tërhequr pëlqimin.'
+                    : 'Joaktive: asnjë e dhënë nuk dërgohet te Google. Hapni skedën Hëna AI nëse dëshironi ta aktivizoni.'}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={aiConsentGiven}
+                disabled={!aiConsentGiven}
+                onChange={e => setAiConsentGiven(e.target.checked)}
+                className="w-4 h-4 accent-[#A88BFF] cursor-pointer disabled:cursor-not-allowed"
+              />
+            </div>
           </div>
 
           {/* Notifications & Discreet Mode */}

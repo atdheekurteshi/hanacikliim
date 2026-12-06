@@ -35,6 +35,8 @@ export interface AppSettings {
   appGoal?: 'CYCLE' | 'PREGNANCY' | 'MENOPAUSE';
   baselineSymptoms?: string[];
   isOnboardingCompleted?: boolean;
+  aiConsentGiven?: boolean;   // explicit opt-in before any data is sent to Gemini
+  aiConsentDate?: string;     // ISO timestamp of when consent was given
   [key: string]: any; // Allow custom keys like water_ml_YYYY-MM-DD
 }
 

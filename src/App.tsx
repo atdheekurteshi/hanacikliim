@@ -17,6 +17,7 @@ import { KalendariView } from './components/KalendariView';
 import { DitariView } from './components/DitariView';
 import { KeshillaView } from './components/KeshillaView';
 import { HenaAiView } from './components/HenaAiView';
+import { AiConsentScreen } from './components/AiConsentScreen';
 import { HenaBottomNav } from './components/HenaBottomNav';
 import { SettingsModal } from './components/SettingsModal';
 import { PinLockScreen } from './components/PinLockScreen';
@@ -160,7 +161,19 @@ export function App() {
           />
         )}
 
-        {currentTab === 'HENA_AI' && (
+        {currentTab === 'HENA_AI' && !settings.aiConsentGiven && (
+          <AiConsentScreen
+            onAccept={() =>
+              handleSaveSettings({
+                ...settings,
+                aiConsentGiven: true,
+                aiConsentDate: new Date().toISOString()
+              })
+            }
+          />
+        )}
+
+        {currentTab === 'HENA_AI' && settings.aiConsentGiven && (
           <HenaAiView
             settings={settings}
             selectedDateStr={selectedDateStr}

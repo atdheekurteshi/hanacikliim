@@ -135,7 +135,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <span>Protokolli i Privatësisë & Mbrojtjes së të Dhënave</span>
                 </div>
                 <p className="text-[11px] text-[#AFA7CD] leading-relaxed">
-                  Të dhënat tuaja shëndetësore ruhen në mënyrë të enkriptuar vetëm në pajisjen tuaj (lokalisht). Ne respektojmë rregullat strikte të konfidencialitetit (HIPAA / GDPR compliant design).
+                  Të dhënat tuaja të ciklit ruhen vetëm në këtë pajisje dhe nuk dërgohen në asnjë server. Ato nuk janë të enkriptuara, prandaj mbroni pajisjen tuaj me kod. Veçoritë opsionale të Hëna AI dërgojnë disa të dhëna te Google Gemini, por vetëm pasi t'i jepni pëlqimin tuaj. Hëna nuk është pajisje mjekësore dhe nuk zëvendëson mjekun.
                 </p>
               </div>
 
