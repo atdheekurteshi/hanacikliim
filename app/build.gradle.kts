@@ -63,9 +63,12 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
+// Everything in these files is compiled into the APK, where anyone can read it. Use the
+// app's own files, never the .env in the repository root: that one holds the server's
+// secrets, such as GEMINI_API_KEY.
 secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
+  propertiesFileName = "app/.env"
+  defaultPropertiesFileName = "app/.env.example"
 }
 
 // Some unused dependencies are commented out below instead of being removed.
