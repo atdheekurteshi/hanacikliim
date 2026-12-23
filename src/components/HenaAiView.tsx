@@ -1,3 +1,4 @@
+import {createPrivateAiRequester} from '../utils/aiPrivacy';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
@@ -35,25 +36,28 @@ interface HenaAiViewProps {
   periodDays: PeriodDay[];
 }
 
-export const HenaAiView: React.FC<HenaAiViewProps> = ({
+const HenaAiSession: React.FC<HenaAiViewProps> = ({
   settings,
   selectedDateStr,
   periodDays
 }) => {
   const [activeTab, setActiveTab] = useState<'CHAT' | 'INSIGHTS' | 'RECIPES' | 'ART' | 'ANALYSIS'>('CHAT');
 
+  const [consent,setConsent]=useState(false),[aiError,setAiError]=useState('');
+  const busy=useRef(false),requestEpoch=useRef(0);
+  const requestAi=useRef(createPrivateAiRequester(fetch)).current;
+  useEffect(()=>()=>{requestEpoch.current++;requestAi.cancelPending();},[requestAi]);
   // Context calculations
   const cycleState = getCycleState(selectedDateStr, settings);
   const todayISO = getTodayISO();
   const todayLog = periodDays.find(d => d.dateString === selectedDateStr);
 
   const userContext = {
-    username: settings.username || 'Vajzë',
     cycleDay: cycleState.cycleDay,
     phaseName: cycleState.phaseName,
     phaseDescription: cycleState.phaseDescription,
-    recentSymptoms: todayLog?.symptoms || 'Normale',
-    mood: todayLog?.mood || 'E qetë',
+    recentSymptoms: todayLog?.symptoms || '',
+    mood: todayLog?.mood || '',
     waterMl: settings[`water_ml_${selectedDateStr}`] || 0,
     targetWaterMl: settings.dailyWaterGoal || 2000
   };
@@ -85,25 +89,13 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   }, [messages, chatLoading]);
 
   // Handle Image Upload
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      const base64 = result.split(',')[1];
-      setAttachedImage({
-        base64,
-        mime: file.type || 'image/jpeg',
-        previewUrl: result
-      });
-    };
-    reader.readAsDataURL(file);
+  const handleImageChange = (_e: React.ChangeEvent<HTMLInputElement>) => {
+    setAiError('Imazhet presin verifikimin e sigurisë; përdorni tekstin.');
   };
 
   // Send Chat Message
   const handleSendMessage = async (customPrompt?: string) => {
+    const epoch=requestEpoch.current;
     const textToSend = customPrompt || inputText;
     if ((!textToSend.trim() && !attachedImage) || chatLoading) return;
 
@@ -115,70 +107,53 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    setMessages(prev => [...prev, userMsg]);
-    if (!customPrompt) setInputText('');
+    if(busy.current)return;busy.current=true;setAiError('');
+    setInputText(textToSend);
     const currentAttached = attachedImage;
-    setAttachedImage(null);
+    // Keep attachment until confirmed success.
     setChatLoading(true);
 
     try {
-      const response = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [...messages, userMsg].map(m => ({ role: m.role, text: m.text })),
-          userContext,
-          imageBase64: currentAttached?.base64,
-          imageMime: currentAttached?.mime
-        })
-      });
+      const data=await requestAi('chat',{
+        messages:[...messages.filter(m=>m.id!=='welcome').slice(-19),userMsg].map(m=>({role:m.role,text:m.text})),userContext
+      },consent);
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Dështoi komunikimi me Hëna AI.');
-
+      if(epoch!==requestEpoch.current)return;
       const aiMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        text: data.text || 'Më falni, dështoi marrja e përgjigjes.',
+        text: data.text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
 
-      setMessages(prev => [...prev, aiMsg]);
+      setMessages(prev => [...prev, userMsg, aiMsg]);setInputText('');setAttachedImage(null);
     } catch (err: any) {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          text: `⚠️ Më falni, pati një problem: ${err.message || 'Provo përsëri.'}`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        }
-      ]);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
-      setChatLoading(false);
+      if(epoch!==requestEpoch.current)return;
+      busy.current=false;setChatLoading(false);
     }
   };
 
   // TTS Audio Playback
   const handlePlayTTS = async (messageId: string, textToSpeech: string) => {
+    const epoch=requestEpoch.current;
     try {
       setTtsLoadingId(messageId);
-      const res = await fetch('/api/ai/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: textToSpeech })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Dështoi gjenerimi i zërit.');
+      const data = await requestAi('tts', { text: textToSpeech }, consent);
 
       // Decode base64 audio and play
+      if(epoch!==requestEpoch.current)return;
       const audio = new Audio(`data:audio/mp3;base64,${data.audioBase64}`);
       setPlayingAudioId(messageId);
       audio.play();
       audio.onended = () => setPlayingAudioId(null);
     } catch (err: any) {
-      alert(`Audio nuk mund të luhej: ${err.message}`);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
+      if(epoch!==requestEpoch.current)return;
       setTtsLoadingId(null);
     }
   };
@@ -188,81 +163,67 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const [insightLoading, setInsightLoading] = useState(false);
 
   const fetchDailyInsight = async () => {
+    const epoch=requestEpoch.current;
     setInsightLoading(true);
     try {
-      const res = await fetch('/api/ai/daily-insight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userContext })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await requestAi('daily-insight', { userContext }, consent);
+      if(epoch!==requestEpoch.current)return;
       setInsight(data);
     } catch (err: any) {
-      console.error(err);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
+      if(epoch!==requestEpoch.current)return;
       setInsightLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (activeTab === 'INSIGHTS' && !insight && !insightLoading) {
-      fetchDailyInsight();
-    }
-  }, [activeTab]);
+
 
   // --- 3. RECOMMENDATIONS STATE ---
   const [recommendations, setRecommendations] = useState<AiRecommendationData | null>(null);
   const [recLoading, setRecLoading] = useState(false);
 
   const fetchRecommendations = async () => {
+    const epoch=requestEpoch.current;
     setRecLoading(true);
     try {
-      const res = await fetch('/api/ai/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await requestAi('recommendations', {
           phaseName: cycleState.phaseName,
           cycleDay: cycleState.cycleDay
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+        }, consent);
+      if(epoch!==requestEpoch.current)return;
       setRecommendations(data);
     } catch (err: any) {
-      console.error(err);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
+      if(epoch!==requestEpoch.current)return;
       setRecLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (activeTab === 'RECIPES' && !recommendations && !recLoading) {
-      fetchRecommendations();
-    }
-  }, [activeTab]);
+
 
   // --- 4. ART GENERATION STATE ---
   const [artUrl, setArtUrl] = useState<string | null>(null);
   const [artLoading, setArtLoading] = useState(false);
 
   const handleGenerateArt = async () => {
+    const epoch=requestEpoch.current;
     setArtLoading(true);
     try {
-      const res = await fetch('/api/ai/generate-art', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await requestAi('generate-art', {
           phaseName: cycleState.phaseName,
           moodPrompt: todayLog?.mood || 'harmony and grace'
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+        }, consent);
+      if(epoch!==requestEpoch.current)return;
       setArtUrl(data.imageUrl);
     } catch (err: any) {
-      alert(`Pati një problem me gjenerimin e artit: ${err.message}`);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
+      if(epoch!==requestEpoch.current)return;
       setArtLoading(false);
     }
   };
@@ -272,31 +233,32 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const [analysisLoading, setAnalysisLoading] = useState(false);
 
   const handleAnalyzeSymptoms = async () => {
+    const epoch=requestEpoch.current;
     setAnalysisLoading(true);
     try {
-      const res = await fetch('/api/ai/analyze-symptoms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ periodDaysLogs: periodDays })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await requestAi('analyze-symptoms', { periodDaysLogs: periodDays.slice(0,31).map(d=>({dateString:d.dateString,flow:d.flow,pain:d.pain,mood:d.mood,symptoms:d.symptoms})) }, consent);
+      if(epoch!==requestEpoch.current)return;
       setAnalysis(data);
     } catch (err: any) {
-      alert(`Pati një problem me analizën: ${err.message}`);
+      if(epoch!==requestEpoch.current)return;
+      setAiError(err.message);
     } finally {
+      if(epoch!==requestEpoch.current)return;
       setAnalysisLoading(false);
     }
   };
 
-  useEffect(() => {
-    if (activeTab === 'ANALYSIS' && !analysis && !analysisLoading) {
-      handleAnalyzeSymptoms();
-    }
-  }, [activeTab]);
 
+
+  function changeConsent(allowed:boolean){
+    requestEpoch.current++;requestAi.cancelPending();busy.current=false;
+    setChatLoading(false);setInsightLoading(false);setRecLoading(false);setAnalysisLoading(false);setArtLoading(false);setTtsLoadingId(null);
+    setConsent(allowed);setAiError('');
+    if(!allowed){setInsight(null);setRecommendations(null);setAnalysis(null);setArtUrl(null);}
+  }
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-4 pb-28 flex flex-col items-center">
+      <section className="p-4 mb-4 rounded-xl border border-white/20 text-sm text-white"><p>Kërkesat AI dërgojnë pyetjen, kontekstin e ciklit/simptomave ose deri në31 regjistrime te shërbimi i jashtëm. Emri, kodi PIN dhe shënimet e lira nuk përfshihen automatikisht. Teksti që shkruani mund të përmbajë të dhëna personale. Zëri, imazhet dhe arti presin verifikimin; shënimet lokale nuk varen nga AI.</p><label><input type="checkbox" checked={consent} onChange={e=>changeConsent(e.target.checked)}/> Lejoj dërgimin për kërkesat që nis vetë në këtë sesion AI.</label><p>Heqja e pëlqimit ndalon kërkesat në pritje dhe fsheh përgjigjet e vonuara; të dhënat tashmë të dërguara nuk mund të tërhiqen. Ndryshimi i datës ose të dhënave nis një sesion të ri AI.</p><p>Informacioni AI nuk është diagnozë; përmbajtja shëndetësore ende kërkon verifikim.</p>{aiError&&<p role="alert">{aiError}</p>}</section>
       {/* Top AI Header */}
       <div className="w-full glass-card rounded-3xl p-5 mb-4 border border-[#A88BFF]/30 shadow-xl relative overflow-hidden">
         <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-[#A88BFF]/20 blur-2xl pointer-events-none" />
@@ -483,6 +445,8 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
 
             <input
               type="text"
+              disabled={chatLoading}
+              maxLength={8000}
               value={inputText}
               onChange={e => setInputText(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
@@ -765,3 +729,7 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
     </div>
   );
 };
+
+// Source changes never inherit consent, conversation or derived output.
+export const HenaAiView: React.FC<HenaAiViewProps> = props =>
+  <HenaAiSession key={JSON.stringify([props.settings,props.selectedDateStr,props.periodDays])} {...props}/>;

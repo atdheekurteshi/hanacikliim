@@ -19,9 +19,9 @@ interface SotDashboardProps {
   selectedDateStr: string;
   onSelectDate: (dateStr: string) => void;
   onOpenSettings: () => void;
-  onSaveCyclePeriod: (startDate: string, endDate: string | null, id?: number) => void;
-  onDeleteCyclePeriod: (id: number) => void;
-  onUpdateWater: (waterKey: string, ml: number) => void;
+  onSaveCyclePeriod: (startDate: string, endDate: string | null, reviewed?: CyclePeriod) => boolean | void;
+  onDeleteCyclePeriod: (reviewed: CyclePeriod) => boolean | void;
+  onUpdateWater: (waterKey: string, deltaMl: number) => void;
   onTogglePeriodStartToday: () => void;
   onOpenAiTab?: () => void;
 }
@@ -257,11 +257,13 @@ export const SotDashboard: React.FC<SotDashboardProps> = ({
       {/* Toggle Period Start Button */}
       <button
         onClick={onTogglePeriodStartToday}
+        aria-describedby="period-start-scope"
         className="w-full mt-4 py-4 px-6 rounded-2xl bg-[#FF3366] hover:bg-[#FF3366]/90 text-white font-bold text-base flex items-center justify-center gap-2 shadow-xl luminous-glow-rose transition-all transform active:scale-98 cursor-pointer"
       >
         <Plus className="w-5 h-5" />
-        <span>Filluan periodat sot! 🩸</span>
+        <span>Shëno fillimin e periodave sot 🩸</span>
       </button>
+      <p id="period-start-scope" className="text-xs text-[#AFA7CD] mt-2">Ruan vetëm datën e fillimit. Shënoni fluksin, dhimbjen dhe simptomat veçmas te Kalendari.</p>
     </div>
   );
 };

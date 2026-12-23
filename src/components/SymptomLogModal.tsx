@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import {loadPeriodDays} from '../utils/storage';
+import {createDailySave,DailyEntryConflict} from '../utils/dailyEntry';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, Thermometer, Activity, Heart, Check, Sparkles } from 'lucide-react';
 import { PeriodDay } from '../types';
 import { formatToAlbanianDate } from '../utils/cycle';
@@ -6,7 +8,7 @@ import { formatToAlbanianDate } from '../utils/cycle';
 interface SymptomLogModalProps {
   selectedDateStr: string;
   existingLog?: PeriodDay;
-  onSaveLog: (log: PeriodDay) => void;
+  onSaveLog: (log: PeriodDay, expected:PeriodDay|null) => unknown;
   onClose: () => void;
 }
 
@@ -58,10 +60,10 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
   const [notes, setNotes] = useState(existingLog?.notes ?? '');
 
   // Biomarkers
-  const [bbtTemp, setBbtTemp] = useState<string>(existingLog?.bbtTemp || '36.6');
+  const [bbtTemp, setBbtTemp] = useState<string>(existingLog?.bbtTemp ?? '');
   const [cervicalMucus, setCervicalMucus] = useState<string>(existingLog?.cervicalMucus || '');
-  const [sexualActivity, setSexualActivity] = useState<string>(existingLog?.sexualActivity || 'ASNJË');
-  const [ovulationTest, setOvulationTest] = useState<string>(existingLog?.ovulationTest || 'NETESTUAR');
+  const [sexualActivity, setSexualActivity] = useState<string>(existingLog?.sexualActivity ?? '');
+  const [ovulationTest, setOvulationTest] = useState<string>(existingLog?.ovulationTest ?? '');
 
   const [activeTab, setActiveTab] = useState<'BASIC' | 'BIOMARKERS'>('BASIC');
 
@@ -71,8 +73,36 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
     );
   };
 
-  const handleSave = () => {
-    onSaveLog({
+  const save=useRef(createDailySave());
+  const submitBusy=useRef(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (document.activeElement === document.body && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus();
+      }
+    };
+  }, []);
+  const requestClose = () => {
+    const dialog = dialogRef.current;
+    if (submitBusy.current || !dialog?.open) return;
+    dialog.close();
+    onClose();
+  };
+  const baseline=useRef<PeriodDay|null>(existingLog ? {...existingLog} : null);
+  const [latest,setLatest]=useState<{log:PeriodDay|null}|null>(null);
+  const loadLatest=()=>{try{setLatest({log:loadPeriodDays().find(d=>d.dateString===selectedDateStr)??null});}catch{setLatest(null);setSaveError('Të dhënat e ruajtura nuk u lexuan. Shënimet tuaja mbeten këtu.');}};
+  const adoptLatest=()=>{if(!latest)return;const log=latest.log;baseline.current=log?{...log}:null;setFlow(log?.flow??0);setPain(log?.pain??0);setMood(log?.mood??'');setSelectedSymptoms(log?.symptoms.split(',').map(s=>s.trim()).filter(Boolean)??[]);setNotes(log?.notes??'');setBbtTemp(log?.bbtTemp??'');setCervicalMucus(log?.cervicalMucus??'');setSexualActivity(log?.sexualActivity??'');setOvulationTest(log?.ovulationTest??'');setLatest(null);setSaveError('');};
+  const [saveError,setSaveError]=useState('');
+  const [saving,setSaving]=useState(false);
+  const handleSave = async () => {
+    if(submitBusy.current||!dialogRef.current?.open)return;submitBusy.current=true;setSaving(true);setSaveError('');
+    try{await save.current({
       dateString: selectedDateStr,
       flow,
       pain,
@@ -83,20 +113,25 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
       cervicalMucus,
       sexualActivity,
       ovulationTest
-    });
+    },log=>onSaveLog(log,baseline.current));}catch(error){setSaveError(error instanceof DailyEntryConflict ? error.message : 'Ruajtja nuk u konfirmua. Shënimet mbeten këtu. Provoni përsëri; nëse ruajtja është e pasigurt, kontrolloni të dhënat e ringarkuara përpara ndryshimeve të tjera.');}finally{submitBusy.current=false;setSaving(false);}
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="w-full max-w-lg glass-card rounded-3xl p-6 shadow-2xl border border-white/20 max-h-[92vh] overflow-y-auto no-scrollbar flex flex-col justify-between">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="daily-entry-title"
+      onCancel={event => { event.preventDefault(); requestClose(); }}
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-white/20 bg-[#18122B] p-6 text-white shadow-2xl max-h-[92vh] overflow-y-auto no-scrollbar backdrop:bg-black/80 backdrop:backdrop-blur-md"
+    >
+      <fieldset disabled={saving} className="contents">
         <div>
           {/* Header */}
           <div className="flex items-center justify-between mb-3 pb-3 border-b border-white/10">
             <div>
-              <h2 className="font-extrabold text-base text-white flex items-center gap-2">
+              <h2 id="daily-entry-title" className="font-extrabold text-base text-white flex items-center gap-2">
                 <span>Regjistrimi i Ditës</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF3366]/20 text-[#FF3366]">
-                  AUTO-SAVE READY
+                  Ruhet me butonin poshtë
                 </span>
               </h2>
               <p className="text-xs text-[#AFA7CD]">
@@ -104,7 +139,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               </p>
             </div>
             <button
-              onClick={onClose}
+              disabled={saving} aria-label="Mbyll regjistrimin ditor" onClick={requestClose}
               className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -152,7 +187,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={item.val}
                       type="button"
-                      onClick={() => setFlow(item.val)}
+                      onClick={() => setFlow(item.val)} aria-pressed={flow === item.val}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         flow === item.val
                           ? 'bg-[#FF3366] text-white border-transparent shadow-md'
@@ -180,7 +215,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={item.val}
                       type="button"
-                      onClick={() => setPain(item.val)}
+                      onClick={() => setPain(item.val)} aria-pressed={pain === item.val}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         pain === item.val
                           ? 'bg-[#A88BFF] text-white border-transparent shadow-md'
@@ -203,7 +238,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={m}
                       type="button"
-                      onClick={() => setMood(m === mood ? '' : m)}
+                      onClick={() => setMood(m === mood ? '' : m)} aria-pressed={mood === m}
                       className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         mood === m
                           ? 'bg-[#FFB800] text-black border-transparent font-bold shadow-md'
@@ -244,10 +279,10 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
 
               {/* Notes */}
               <div>
-                <label className="block text-xs font-bold text-[#AFA7CD] mb-1">
+                <label htmlFor="daily-notes" className="block text-xs font-bold text-[#AFA7CD] mb-1">
                   Shënime Personale
                 </label>
-                <textarea
+                <textarea id="daily-notes" maxLength={20000}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="Shkruani çdo detaj ose ndjesi tjetër..."
@@ -262,14 +297,14 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               {/* Basal Body Temperature */}
               <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <label htmlFor="daily-temperature" className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Thermometer className="w-4 h-4 text-[#00D2FF]" />
                     Temperatura Bazale e Trupit (BBT °C)
                   </label>
-                  <span className="font-extrabold text-sm text-[#00D2FF]">{bbtTemp} °C</span>
+                  <span className="font-extrabold text-sm text-[#00D2FF]">{bbtTemp ? `${bbtTemp} °C` : 'Pa shënuar'}</span>
                 </div>
                 <input
-                  type="number"
+                  id="daily-temperature" type="number"
                   step="0.1"
                   min="35.0"
                   max="40.0"
@@ -289,7 +324,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={cm}
                       type="button"
-                      onClick={() => setCervicalMucus(cm === cervicalMucus ? '' : cm)}
+                      onClick={() => setCervicalMucus(cm === cervicalMucus ? '' : cm)} aria-pressed={cervicalMucus === cm}
                       className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         cervicalMucus === cm
                           ? 'bg-[#00D2FF] text-black border-transparent font-bold shadow-md'
@@ -316,7 +351,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setSexualActivity(item.id)}
+                      onClick={() => setSexualActivity(item.id)} aria-pressed={sexualActivity === item.id}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         sexualActivity === item.id
                           ? 'bg-[#FF3366] text-white border-transparent shadow-md'
@@ -343,7 +378,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setOvulationTest(item.id)}
+                      onClick={() => setOvulationTest(item.id)} aria-pressed={ovulationTest === item.id}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         ovulationTest === item.id
                           ? 'bg-[#FFB800] text-black border-transparent shadow-md'
@@ -359,24 +394,26 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
           )}
         </div>
 
+        {saveError && <section className="space-y-2"><p role="alert" className="text-rose-200 text-sm">{saveError}</p><button type="button" onClick={loadLatest} className="min-h-[44px] p-3 rounded-xl bg-white/10">Shfaq versionin e ruajtur pa ndryshuar shënimet</button></section>}
+        {latest && <section role="region" aria-label="Versioni i ruajtur" className="space-y-2 p-3 border border-white/20 rounded-xl"><p role="status">Shënimet në formular nuk kanë ndryshuar.</p>{latest.log ? <dl>{Object.entries({Fluksi:latest.log.flow,Dhimbja:latest.log.pain,Humori:latest.log.mood,Simptomat:latest.log.symptoms,Shënimet:latest.log.notes,Temperatura:latest.log.bbtTemp,Mukusi:latest.log.cervicalMucus,Aktiviteti:latest.log.sexualActivity,Testi:latest.log.ovulationTest}).map(([label,value])=><div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap break-words">{value??'Pa shënuar'}</dd></div>)}</dl>:<p>Nuk ka regjistrim të ruajtur për këtë ditë.</p>}<button type="button" onClick={adoptLatest} className="min-h-[44px] p-3 rounded-xl bg-white/10">Zëvendëso shënimet e formularit me versionin e ruajtur</button></section>}
         {/* Buttons */}
         <div className="flex gap-3 pt-4 border-t border-white/10 mt-2">
           <button
             type="button"
-            onClick={onClose}
+            disabled={saving} onClick={requestClose}
             className="flex-1 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs transition cursor-pointer"
           >
             Anulo
           </button>
           <button
             type="button"
-            onClick={handleSave}
+            disabled={saving} onClick={handleSave}
             className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] to-[#A88BFF] text-white font-extrabold text-xs shadow-lg transition cursor-pointer"
           >
-            Ruaj Logun Ditore ✨
+            {saving ? 'Duke ruajtur…' : 'Ruaj Logun Ditore ✨'}
           </button>
         </div>
-      </div>
-    </div>
+      </fieldset>
+    </dialog>
   );
 };

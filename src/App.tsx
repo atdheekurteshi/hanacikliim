@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import {PrivacyControls} from './components/PrivacyControls';
+import {DailyDeleteDialog} from './components/DailyDeleteDialog';
+import {DailyEntryConflict} from './utils/dailyEntry';
+import React, { useState, useEffect, useRef } from 'react';
 import { AppSettings, CyclePeriod, HenaTab, PeriodDay } from './types';
 import {
+  CyclePeriodConflict,
   DEFAULT_SETTINGS,
+  adjustWater,
   deleteCyclePeriod,
   deletePeriodDay,
   loadCyclePeriods,
@@ -9,7 +14,9 @@ import {
   loadSettings,
   saveCyclePeriod,
   savePeriodDay,
-  saveSettings
+  saveSettings,
+  SettingsConflict,
+  startPeriodToday
 } from './utils/storage';
 import { getTodayISO } from './utils/cycle';
 import { SotDashboard } from './components/SotDashboard';
@@ -33,27 +40,41 @@ export function App() {
 
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [settingsConflict, setSettingsConflict] = useState<string | null>(null);
+  const [settingsRevision, setSettingsRevision] = useState(0);
   const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(false);
-  const [showDoctorReportModal, setShowDoctorReportModal] = useState<boolean>(false);
+  const [onboardingConflict, setOnboardingConflict] = useState<string | null>(null);
+  const [onboardingRevision, setOnboardingRevision] = useState(0);
+  const [doctorReportOpener, setDoctorReportOpener] = useState<HTMLButtonElement | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PeriodDay | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Initial load
-  useEffect(() => {
+  const [storageError, setStorageError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const waterSaveUncertain = useRef(false);
+  // Load everything before exposing a writable screen. Errors preserve stored bytes.
+  const reloadSavedData = () => {
+   try {
+    const days = loadPeriodDays(), cycles = loadCyclePeriods();
     const loadedSettings = loadSettings();
     setSettings(loadedSettings);
 
-    if (loadedSettings.isPinEnabled && loadedSettings.pinCode) {
-      setIsLocked(true);
-    }
+    setIsLocked(Boolean(loadedSettings.isPinEnabled && loadedSettings.pinCode));
 
-    if (!loadedSettings.isOnboardingCompleted) {
-      setShowOnboardingModal(true);
-    }
+    setOnboardingConflict(null);
+    setShowOnboardingModal(!loadedSettings.isOnboardingCompleted);
 
-    setPeriodDays(loadPeriodDays());
-    setCyclePeriods(loadCyclePeriods());
-  }, []);
+    setPeriodDays(days);
+    setCyclePeriods(cycles);
+    waterSaveUncertain.current = false;
+    setStorageError(null);setToastMessage(null);setLoaded(true);
+   } catch { setStorageError('Të dhënat nuk u ngarkuan ose ruajtja nuk u konfirmua. Ringarkoni të dhënat e ruajtura përpara se të vazhdoni.');setToastMessage(null); }
+  };
+  useEffect(reloadSavedData, []);
+  const guarded = <A extends unknown[]>(action: (...args: A) => boolean | void) => (...args: A) => {
+    try { return action(...args) !== false; } catch { setToastMessage(null);setStorageError('Ruajtja nuk u konfirmua. Të dhënat mund të jenë ruajtur pjesërisht. Ringarkoni për të kontrolluar para se të vazhdoni.'); return false; }
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -62,67 +83,105 @@ export function App() {
     }, 3500);
   };
 
-  const handleSaveSettings = (newSettings: AppSettings) => {
-    setSettings(newSettings);
-    saveSettings(newSettings);
+  const handleSaveSettings = (newSettings: AppSettings, reviewed: AppSettings) => {
+    try {
+      saveSettings(newSettings, reviewed);
+    } catch (error) {
+      if (!(error instanceof SettingsConflict)) throw error;
+      setSettingsConflict(error.message);
+      return false;
+    }
+    setSettings(loadSettings());
+    setSettingsConflict(null);
+    return true;
   };
 
-  const handleCompleteOnboarding = (updated: Partial<AppSettings>) => {
-    const merged = { ...settings, ...updated, isOnboardingCompleted: true };
-    setSettings(merged);
-    saveSettings(merged);
+  const reloadSettingsForm = guarded(() => {
+    setSettings(loadSettings());
+    setSettingsConflict(null);
+    setSettingsRevision(revision => revision + 1);
+  });
+
+  const reopenOnboarding = guarded(() => {
+    setSettings(loadSettings());
+    setOnboardingConflict(null);
+    setOnboardingRevision(revision => revision + 1);
+    setShowOnboardingModal(true);
+  });
+
+  const handleCompleteOnboarding = (updated: Partial<AppSettings>, reviewed: AppSettings) => {
+    try {
+      saveSettings({...updated, isOnboardingCompleted: true}, reviewed);
+    } catch (error) {
+      if (!(error instanceof SettingsConflict)) throw error;
+      setOnboardingConflict('Profili ka ndryshuar. Drafti juaj nuk u ruajt. Ringarkoni profilin para se të provoni përsëri.');
+      return false;
+    }
+    setSettings(loadSettings());
+    setOnboardingConflict(null);
     setShowOnboardingModal(false);
     showToast('Profil u ruajt me sukses! Mirë se vini në Hëna ✨');
+    return true;
   };
 
-  const handleSavePeriodDay = (log: PeriodDay) => {
-    const updated = savePeriodDay(log);
+  const handleSavePeriodDay = (log: PeriodDay, expected:PeriodDay|null) => {
+    const updated = savePeriodDay(log,expected);
     setPeriodDays(updated);
     showToast('Ndryshimet te dita u ruajtën me sukses! ✨');
   };
 
-  const handleDeletePeriodDay = (dateStr: string) => {
-    const updated = deletePeriodDay(dateStr);
-    setPeriodDays(updated);
-    showToast('Log-u u fshi me sukses.');
+  const handleDeletePeriodDay = (reviewed: PeriodDay) => {
+    try {
+      setPeriodDays(deletePeriodDay(reviewed.dateString, reviewed));
+      showToast('Log-u u fshi me sukses.');
+    } catch (error) {
+      if (!(error instanceof DailyEntryConflict)) throw error;
+      setPeriodDays(loadPeriodDays());
+      showToast('Ky regjistrim ka ndryshuar. Kontrolloni të dhënat e ringarkuara përpara se të provoni përsëri.');
+    }
   };
 
-  const handleSaveCyclePeriod = (startDate: string, endDate: string | null, id?: number) => {
-    const updated = saveCyclePeriod(startDate, endDate, id);
-    setCyclePeriods(updated);
-    // Reload settings in case lastPeriodStart updated
-    setSettings(loadSettings());
+  const updateCycleHistory = (mutate: () => CyclePeriod[]) => {
+    try {
+      setCyclePeriods(mutate());
+      setSettings(loadSettings());
+      return true;
+    } catch (error) {
+      if (!(error instanceof CyclePeriodConflict)) throw error;
+      setCyclePeriods(loadCyclePeriods());
+      setSettings(loadSettings());
+      showToast(error.message);
+      return false;
+    }
   };
 
-  const handleDeleteCyclePeriod = (id: number) => {
-    const updated = deleteCyclePeriod(id);
-    setCyclePeriods(updated);
+  const handleSaveCyclePeriod = (startDate: string, endDate: string | null, reviewed?: CyclePeriod) =>
+    updateCycleHistory(() => saveCyclePeriod(startDate, endDate, reviewed));
+
+  const handleDeleteCyclePeriod = (reviewed: CyclePeriod) => {
+    if (!updateCycleHistory(() => deleteCyclePeriod(reviewed))) return;
     showToast('Cikli u fshi me sukses.');
   };
 
-  const handleUpdateWater = (waterKey: string, ml: number) => {
-    const updated = { ...settings, [waterKey]: ml };
-    setSettings(updated);
-    saveSettings(updated);
+  const handleUpdateWater = (waterKey: string, deltaMl: number) => {
+    if (waterSaveUncertain.current) return false;
+    const saved = guarded(() => setSettings(adjustWater(waterKey, deltaMl)))();
+    waterSaveUncertain.current = !saved;
+    return saved;
   };
 
   const handleTogglePeriodStartToday = () => {
-    const today = getTodayISO();
-    handleSaveCyclePeriod(today, null);
-    // Also create a PeriodDay with flow = 2 if not present
-    const existing = periodDays.find(d => d.dateString === today);
-    if (!existing) {
-      handleSavePeriodDay({
-        dateString: today,
-        flow: 2,
-        pain: 1,
-        mood: '🌸 E qetë',
-        symptoms: 'Dhimbjet e barkut',
-        notes: 'Filluan periodat sot'
-      });
-    }
-    showToast('Periodat u shënuan me sukses për sot! 🩸');
+    const saved = startPeriodToday(getTodayISO());
+    setCyclePeriods(saved.cycles);
+    setPeriodDays(saved.days);
+    setSettings(loadSettings());
+    showToast('Fillimi i periodave u ruajt për sot. Simptomat nuk ndryshuan.');
   };
+
+  const privacyDeleted=()=>{setShowSettingsModal(false);setDoctorReportOpener(null);setCurrentTab('SOT');reloadSavedData();};
+  const privacyDeletionError=()=>setStorageError('Fshirja lokale nuk u konfirmua. Shkruani FSHI përsëri për ta përfunduar; mos vazhdoni regjistrimin.');
+  if (storageError) return <main className="min-h-screen bg-[#0D0A1A] text-white p-8"><h1>Hëna · Ruajtja lokale</h1><p role="alert">{storageError}</p><p>Asnjë rivendosje automatike. Shënimet ruhen lokalisht pa enkriptim nga aplikacioni.</p><button onClick={reloadSavedData}>Ringarko të dhënat e ruajtura</button><PrivacyControls onDeleted={privacyDeleted} onDeletionError={privacyDeletionError}/></main>;
+  if (!loaded) return <p role="status">Duke ngarkuar të dhënat …</p>;
 
   if (isLocked) {
     return (
@@ -134,10 +193,10 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0D0A1A] text-[#F3F0FF] relative font-sans selection:bg-[#FF3366] selection:text-white">
+    <div className={`min-h-screen bg-[#0D0A1A] text-[#F3F0FF] relative font-sans selection:bg-[#FF3366] selection:text-white ${doctorReportOpener ? 'hena-with-doctor-report' : ''}`}>
       {/* Toast notification overlay */}
       {toastMessage && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl glass-card border border-[#FF3366]/40 text-white font-bold text-xs shadow-2xl animate-fade-in flex items-center gap-2">
+        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl glass-card border border-[#FF3366]/40 text-white font-bold text-xs shadow-2xl animate-fade-in flex items-center gap-2">
           <span>🌙</span>
           <span>{toastMessage}</span>
         </div>
@@ -151,11 +210,11 @@ export function App() {
             cyclePeriods={cyclePeriods}
             selectedDateStr={selectedDateStr}
             onSelectDate={setSelectedDateStr}
-            onOpenSettings={() => setShowSettingsModal(true)}
-            onSaveCyclePeriod={handleSaveCyclePeriod}
-            onDeleteCyclePeriod={handleDeleteCyclePeriod}
+            onOpenSettings={() => { setSettingsConflict(null); setShowSettingsModal(true); }}
+            onSaveCyclePeriod={guarded(handleSaveCyclePeriod)}
+            onDeleteCyclePeriod={guarded(handleDeleteCyclePeriod)}
             onUpdateWater={handleUpdateWater}
-            onTogglePeriodStartToday={handleTogglePeriodStartToday}
+            onTogglePeriodStartToday={guarded(handleTogglePeriodStartToday)}
             onOpenAiTab={() => setCurrentTab('HENA_AI')}
           />
         )}
@@ -175,20 +234,31 @@ export function App() {
             selectedDateStr={selectedDateStr}
             onSelectDate={setSelectedDateStr}
             onSaveLog={handleSavePeriodDay}
-            onDeleteLog={handleDeletePeriodDay}
+            onDeleteLog={setPendingDelete}
           />
         )}
 
         {currentTab === 'DITARI' && (
           <DitariView
             periodDays={periodDays}
-            onDeleteLog={handleDeletePeriodDay}
-            onOpenDoctorReport={() => setShowDoctorReportModal(true)}
+            onDeleteLog={setPendingDelete}
+            onOpenDoctorReport={setDoctorReportOpener}
           />
         )}
 
         {currentTab === 'KESHILLA' && <KeshillaView />}
       </main>
+
+      {pendingDelete && (
+        <DailyDeleteDialog
+          date={pendingDelete.dateString}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            setPendingDelete(null);
+            guarded(handleDeletePeriodDay)(pendingDelete);
+          }}
+        />
+      )}
 
       {/* Bottom Navigation */}
       <HenaBottomNav
@@ -199,31 +269,41 @@ export function App() {
       {/* Onboarding Flow Modal */}
       {showOnboardingModal && (
         <OnboardingModal
+          key={onboardingRevision}
           settings={settings}
-          onCompleteOnboarding={handleCompleteOnboarding}
-          onClose={() => setShowOnboardingModal(false)}
+          conflict={onboardingConflict}
+          onReloadProfile={reopenOnboarding}
+          onCompleteOnboarding={guarded(handleCompleteOnboarding)}
+          onClose={() => {
+            setOnboardingConflict(null);
+            setShowOnboardingModal(false);
+          }}
         />
       )}
 
       {/* Doctor / Medical PDF Report Modal */}
-      {showDoctorReportModal && (
+      {doctorReportOpener && (
         <DoctorReportModal
           settings={settings}
           periodDays={periodDays}
-          cyclePeriods={cyclePeriods}
-          onClose={() => setShowDoctorReportModal(false)}
-          onShowToast={showToast}
+          opener={doctorReportOpener}
+          onClose={() => setDoctorReportOpener(null)}
         />
       )}
 
       {/* Settings Modal */}
       {showSettingsModal && (
         <SettingsModal
+          key={settingsRevision}
           settings={settings}
-          onSaveSettings={handleSaveSettings}
+          conflict={settingsConflict}
+          onReloadSettings={reloadSettingsForm}
+          onPrivacyDeleted={privacyDeleted}
+          onPrivacyDeletionError={privacyDeletionError}
+          onSaveSettings={guarded(handleSaveSettings)}
           onClose={() => setShowSettingsModal(false)}
           onShowToast={showToast}
-          onReopenOnboarding={() => setShowOnboardingModal(true)}
+          onReopenOnboarding={reopenOnboarding}
         />
       )}
     </div>

@@ -36,12 +36,21 @@ export const ALBANIAN_MONTHS: Record<number, string> = {
 };
 
 export function parseISODate(dateStr: string): Date {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    throw new TypeError('Invalid calendar date');
+  }
   const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  const date = new Date(0);
+  date.setHours(0, 0, 0, 0);
+  date.setFullYear(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) {
+    throw new TypeError('Invalid calendar date');
+  }
+  return date;
 }
 
 export function formatISODate(date: Date): string {
-  const y = date.getFullYear();
+  const y = String(date.getFullYear()).padStart(4, '0');
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
@@ -75,8 +84,15 @@ export function getMonthYearAlbanian(dateStr: string): string {
 }
 
 export function differenceInDays(dateLeft: Date, dateRight: Date): number {
-  const utc1 = Date.UTC(dateLeft.getFullYear(), dateLeft.getMonth(), dateLeft.getDate());
-  const utc2 = Date.UTC(dateRight.getFullYear(), dateRight.getMonth(), dateRight.getDate());
+  // Date.UTC treats years 0–99 as 1900–1999. Set the exact year explicitly,
+  // while comparing local calendar fields at UTC midnight to exclude DST.
+  const calendarTimestamp = (date: Date): number => {
+    const utc = new Date(0);
+    utc.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+    return utc.getTime();
+  };
+  const utc1 = calendarTimestamp(dateLeft);
+  const utc2 = calendarTimestamp(dateRight);
   return Math.floor((utc1 - utc2) / (1000 * 60 * 60 * 24));
 }
 
@@ -98,8 +114,23 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
     };
   }
 
-  const selectedDate = parseISODate(selectedDateStr);
-  const lastStart = parseISODate(lastStartStr);
+  let selectedDate: Date;
+  let lastStart: Date;
+  try {
+    selectedDate = parseISODate(selectedDateStr);
+    lastStart = parseISODate(lastStartStr);
+  } catch {
+    return {
+      cycleDay: 0,
+      phaseName: 'E pa konfiguruar',
+      phaseDescription: 'Kontrolloni datat e regjistruara te parametrat.',
+      nextPeriodDaysLeft: 0,
+      nextPeriodDateFormatted: '-',
+      ovulationDayLeft: 0,
+      isFertile: false,
+      colorHex: '#9CA3AF'
+    };
+  }
 
   const daysBetween = differenceInDays(selectedDate, lastStart);
 

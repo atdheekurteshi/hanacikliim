@@ -1,280 +1,141 @@
-import React, { useState } from 'react';
-import {
-  X,
-  FileText,
-  Printer,
-  Download,
-  Share2,
-  CheckCircle2,
-  ShieldAlert,
-  Calendar,
-  Activity,
-  User,
-  Heart
-} from 'lucide-react';
-import { AppSettings, PeriodDay, CyclePeriod } from '../types';
-import { formatToAlbanianDate } from '../utils/cycle';
+import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
+import {FileText, Printer, Share2, X} from 'lucide-react';
+import type {AppSettings, PeriodDay} from '../types';
+import {createDoctorReportCopy, defaultDoctorReportFields, doctorReportSections} from '../utils/doctorReport';
+import type {DoctorReportFields} from '../utils/doctorReport';
 
 interface DoctorReportModalProps {
   settings: AppSettings;
   periodDays: PeriodDay[];
-  cyclePeriods: CyclePeriod[];
   onClose: () => void;
-  onShowToast: (msg: string) => void;
+  opener?: HTMLButtonElement;
 }
 
-export const DoctorReportModal: React.FC<DoctorReportModalProps> = ({
-  settings,
-  periodDays,
-  cyclePeriods,
-  onClose,
-  onShowToast
-}) => {
-  // Metric Filters
-  const [includeFlow, setIncludeFlow] = useState(true);
-  const [includePain, setIncludePain] = useState(true);
-  const [includeSymptoms, setIncludeSymptoms] = useState(true);
-  const [includeBbt, setIncludeBbt] = useState(true);
-  const [hideSexualActivity, setHideSexualActivity] = useState(true);
-  const [monthsCount, setMonthsCount] = useState(6);
+const writeReportText = createDoctorReportCopy(text => navigator.clipboard.writeText(text));
+const title = 'Raporti i ciklit menstrual · Hëna';
+const description = 'Bazuar në shënimet personale. Raporti nuk zëvendëson diagnozën mjekësore.';
+const fieldLabels: Record<keyof DoctorReportFields, string> = {
+  flow: 'Ditët me rrjedhje',
+  pain: 'Mesatarja e dhimbjes',
+  symptoms: 'Simptomat fizike',
+  fertility: 'Temperatura bazale dhe mukusi',
+  sexualActivity: 'Aktiviteti seksual',
+};
 
-  // Statistics calculations
-  const totalLoggedDays = periodDays.length;
-  const bleedingDays = periodDays.filter(d => d.flow > 0).length;
-  const avgPainScore = (
-    periodDays.reduce((acc, d) => acc + d.pain, 0) / (totalLoggedDays || 1)
-  ).toFixed(1);
+export function DoctorReportModal({settings, periodDays, onClose, opener}: DoctorReportModalProps) {
+  const [fields, setFields] = useState(defaultDoctorReportFields);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'pending' | 'copied' | 'failed' | 'timedOut' | 'waiting'>('idle');
+  const copying = useRef(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Top Symptoms
-  const symptomCounts: Record<string, number> = {};
-  periodDays.forEach(d => {
-    if (d.symptoms) {
-      d.symptoms.split(',').forEach(s => {
-        const trimmed = s.trim();
-        if (trimmed) symptomCounts[trimmed] = (symptomCounts[trimmed] || 0) + 1;
-      });
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => { dialog.close(); };
+  }, []);
+
+  function closeReport() {
+    const dialog = dialogRef.current;
+    if (!dialog?.open) return;
+    dialog.close();
+    if (opener?.isConnected) opener.focus();
+    onClose();
+  }
+
+  const sections = doctorReportSections(settings, periodDays, fields);
+
+  async function copyReport() {
+    if (copying.current || !dialogRef.current?.open) return;
+    copying.current = true;
+    setCopyStatus('pending');
+    const text = [title, description, ...sections.map(section => [section.title, ...section.lines].join('\n'))].join('\n\n');
+    try {
+      const outcome = await writeReportText(text);
+      if (dialogRef.current?.open) setCopyStatus(outcome);
+    } finally {
+      copying.current = false;
     }
-  });
-  const topSymptoms = Object.entries(symptomCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+  }
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleCopyReportText = () => {
-    const reportText = `
-==============================================
-RAPORT SHËNDETËSOR I CIKLIT MENSTRUAL - HËNA AI
-Përgatitur për konsultim me Mjekun / Ginekologun
-==============================================
-Pacientja: ${settings.username || 'Vajzë'}
-Gjatësia mesatare e ciklit: ${settings.cycleLength || 28} Ditë
-Kohëzgjatja e menstruacioneve: ${settings.periodLength || 5} Ditë
-Data e ciklit të fundit: ${settings.lastPeriodStart || '-'}
-
-PËRMBLEDHJE STATISTIKORE:
-- Ditë të regjistruara gjithsej: ${totalLoggedDays}
-- Ditë me rrjedhje (bleeding): ${bleedingDays}
-- Mesatarja e dhimbjes: ${avgPainScore} / 3
-- Simptomat më të shpeshta: ${topSymptoms.map(([s, c]) => `${s} (${c}x)`).join(', ')}
-
-==============================================
-    `;
-
-    navigator.clipboard.writeText(reportText.trim());
-    onShowToast('Teksti i raportit u kopjua në clipboard! 📋');
-  };
+  const report = (
+    <article className="space-y-4 break-words text-slate-900">
+      <header>
+        <h3 className="text-lg font-extrabold">{title}</h3>
+        <p className="text-xs text-slate-600">{description}</p>
+      </header>
+      {sections.map(section => (
+        <section key={section.title}>
+          <h4 className="text-sm font-bold">{section.title}</h4>
+          <ul className="text-xs">
+            {section.lines.map((line, index) => <li key={index}>{line}</li>)}
+          </ul>
+        </section>
+      ))}
+    </article>
+  );
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="w-full max-w-xl glass-card rounded-3xl p-6 shadow-2xl border border-white/20 max-h-[92vh] overflow-y-auto no-scrollbar flex flex-col justify-between">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#A88BFF] to-[#FF3366] flex items-center justify-center text-white">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-extrabold text-base text-white">Eksporto Raportin për Mjekun</h2>
-              <p className="text-xs text-[#AFA7CD]">
-                Raport i strukturuar mjekësor për ginekologun apo mjekun tuaj
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="doctor-report-title"
+      onCancel={event => { event.preventDefault(); closeReport(); }}
+      className="hena-doctor-report m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl border border-white/20 bg-[#18122B] p-6 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-md"
+    >
+      <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+        <div className="flex items-center gap-2.5">
+          <FileText aria-hidden="true" className="h-5 w-5" />
+          <h2 id="doctor-report-title" className="text-base font-extrabold text-white">Eksporto raportin për mjekun</h2>
         </div>
-
-        {/* Filter Metric Selectors */}
-        <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3 mb-4">
-          <span className="text-xs font-bold text-[#A88BFF] uppercase tracking-wider block">
-            ⚙️ Zgjidhni të dhënat që dëshironi të përfshini:
-          </span>
-
-          <div className="grid grid-cols-2 gap-2 text-xs text-[#F3F0FF]">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeFlow}
-                onChange={e => setIncludeFlow(e.target.checked)}
-                className="accent-[#FF3366]"
-              />
-              <span>Intensitetin e Fluksit</span>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includePain}
-                onChange={e => setIncludePain(e.target.checked)}
-                className="accent-[#A88BFF]"
-              />
-              <span>Nivelin e Dhimbjes</span>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeSymptoms}
-                onChange={e => setIncludeSymptoms(e.target.checked)}
-                className="accent-[#FFB800]"
-              />
-              <span>Simptomat Fizike</span>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeBbt}
-                onChange={e => setIncludeBbt(e.target.checked)}
-                className="accent-[#00D2FF]"
-              />
-              <span>Mundësisht BBT & Mukusin</span>
-            </label>
-          </div>
-
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-            <span className="text-[#AFA7CD]">Privatësia:</span>
-            <label className="flex items-center gap-2 cursor-pointer text-emerald-400 font-semibold">
-              <input
-                type="checkbox"
-                checked={hideSexualActivity}
-                onChange={e => setHideSexualActivity(e.target.checked)}
-                className="accent-emerald-400"
-              />
-              <span>Fsheh aktivitetin seksual nga raporti</span>
-            </label>
-          </div>
-        </div>
-
-        {/* Report Preview Document */}
-        <div className="p-5 rounded-2xl bg-white text-slate-900 shadow-2xl border border-slate-200 space-y-4 print:p-0">
-          <div className="flex items-center justify-between border-b pb-3 border-slate-200">
-            <div>
-              <h3 className="font-extrabold text-lg text-slate-900 tracking-tight">
-                HËNA MEDICAL REPORT
-              </h3>
-              <p className="text-[11px] text-slate-500 font-medium">
-                Përmbledhje e Ciklit Menstrual & Simptomave Gjinore
-              </p>
-            </div>
-            <div className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              <span>Verifikuar nga Hëna AI Engine</span>
-            </div>
-          </div>
-
-          {/* Patient Details */}
-          <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div>
-              <span className="text-slate-400 block text-[10px] font-bold">EMRI I PACIENTES:</span>
-              <span className="font-bold text-slate-800">{settings.username || 'Vajzë'}</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[10px] font-bold">GJATËSIA MESATARE:</span>
-              <span className="font-bold text-slate-800">{settings.cycleLength || 28} Ditë</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[10px] font-bold">MENSTRUACIONET:</span>
-              <span className="font-bold text-slate-800">{settings.periodLength || 5} Ditë</span>
-            </div>
-            <div>
-              <span className="text-slate-400 block text-[10px] font-bold">CIKLI I FUNDIT:</span>
-              <span className="font-bold text-slate-800">{settings.lastPeriodStart || '-'}</span>
-            </div>
-          </div>
-
-          {/* Summary Highlights */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-xs text-slate-700 uppercase tracking-wider">
-              📊 Statistikat e Përgjithshme
-            </h4>
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="p-2 rounded-xl bg-rose-50 border border-rose-100">
-                <span className="block text-rose-800 font-black text-sm">{bleedingDays} ditë</span>
-                <span className="text-[10px] text-rose-600">Bleeding Days</span>
-              </div>
-              <div className="p-2 rounded-xl bg-purple-50 border border-purple-100">
-                <span className="block text-purple-800 font-black text-sm">{avgPainScore}/3</span>
-                <span className="text-[10px] text-purple-600">Mesatare Dhimbje</span>
-              </div>
-              <div className="p-2 rounded-xl bg-amber-50 border border-amber-100">
-                <span className="block text-amber-800 font-black text-sm">{totalLoggedDays} ditë</span>
-                <span className="text-[10px] text-amber-600">Gjithsej të Dhëna</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Top Symptoms */}
-          {topSymptoms.length > 0 && includeSymptoms && (
-            <div>
-              <h4 className="font-bold text-xs text-slate-700 uppercase tracking-wider mb-1.5">
-                🩺 Simptomat Më të Shpeshta të Raportuara
-              </h4>
-              <div className="flex flex-wrap gap-1.5">
-                {topSymptoms.map(([sym, cnt]) => (
-                  <span
-                    key={sym}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-bold border border-slate-200"
-                  >
-                    {sym} ({cnt}x)
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Disclaimer */}
-        <p className="text-[10px] text-[#AFA7CD] italic text-center mt-3">
-          * Ky raport gjenerohet automatikisht bazuar në regjistrimet personale të përdorueses. Nuk zëvendëson diagnozën profesionale mjekësore.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex gap-2.5 pt-4 mt-2 border-t border-white/10">
-          <button
-            onClick={handleCopyReportText}
-            className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>Kopjo Tekstin</span>
-          </button>
-
-          <button
-            onClick={handlePrint}
-            className="flex-1 py-2.5 rounded-xl bg-[#A88BFF] hover:bg-[#A88BFF]/90 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg transition cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Printo / Ruaj PDF</span>
-          </button>
-        </div>
+        <button type="button" aria-label="Mbyll raportin" onClick={closeReport}
+          className="min-h-[44px] min-w-[44px] rounded-full bg-white/5 p-2">
+          <X aria-hidden="true" className="mx-auto h-5 w-5" />
+        </button>
       </div>
-    </div>
+
+      <fieldset disabled={copyStatus === 'pending'} className="mb-4 space-y-2 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <legend className="px-1 text-xs font-bold text-[#A88BFF]">Të dhënat në raport</legend>
+        <p className="text-xs text-[#AFA7CD]">Raporti përfshin emrin e profilit dhe të dhënat nga të gjitha ditët e regjistruara.</p>
+        <div className="grid gap-1 text-xs sm:grid-cols-2">
+          {(Object.keys(fieldLabels) as Array<keyof DoctorReportFields>).map(field => (
+            <label key={field} className="flex min-h-[44px] cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={fields[field]} onChange={event => {
+                const checked = event.target.checked;
+                setFields(previous => ({...previous, [field]: checked}));
+                setCopyStatus('idle');
+              }} className="accent-[#A88BFF]" />
+              {fieldLabels[field]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="rounded-2xl bg-white p-5">{report}</div>
+      {typeof document !== 'undefined' && createPortal(
+        <div className="hena-print-report">{report}</div>,
+        document.body,
+      )}
+
+      <div className="mt-4 flex gap-2.5 border-t border-white/10 pt-4">
+        <button type="button" onClick={copyReport} disabled={copyStatus === 'pending'}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 p-2 text-xs font-bold text-white disabled:opacity-50">
+          <Share2 aria-hidden="true" className="h-3.5 w-3.5" />
+          Kopjo tekstin
+        </button>
+        <button type="button" onClick={() => { if (dialogRef.current?.open) window.print(); }}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#A88BFF] p-2 text-xs font-bold text-slate-950">
+          <Printer aria-hidden="true" className="h-3.5 w-3.5" />
+          Printo / Ruaj PDF
+        </button>
+      </div>
+      <p role="status" className="mt-2 text-xs text-white">
+        {copyStatus === 'pending' && 'Duke kopjuar…'}
+        {copyStatus === 'copied' && 'Teksti i raportit u kopjua.'}
+        {copyStatus === 'failed' && 'Teksti nuk u kopjua. Provoni përsëri.'}
+        {copyStatus === 'timedOut' && 'Kopjimi nuk u konfirmua në kohë. Mund ta printoni raportin ose ta ruani si PDF.'}
+        {copyStatus === 'waiting' && 'Kopjimi i mëparshëm është ende në pritje. Mund ta printoni raportin ose ta ruani si PDF.'}
+      </p>
+    </dialog>
   );
-};
+}

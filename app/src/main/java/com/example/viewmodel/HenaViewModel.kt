@@ -14,6 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -72,8 +77,30 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
             list.firstOrNull { it.key == "pin_code" }?.value ?: ""
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
-    private val _isUnlocked = MutableStateFlow(false)
-    val isUnlocked: StateFlow<Boolean> = _isUnlocked.asStateFlow()
+    private val accessGate = NativeAccessGate()
+    private val _accessState = MutableStateFlow(accessGate.state)
+    val accessState: StateFlow<NativeAccessState> = _accessState.asStateFlow()
+    private var accessJob: Job? = null
+
+    fun retryAccessSettings() {
+        accessJob?.cancel()
+        _accessState.value = accessGate.loading()
+        accessJob = viewModelScope.launch {
+            try {
+                repository.allSettings.collect { rows ->
+                    _accessState.value = accessGate.settings(rows.associate { it.key to it.value })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _accessState.value = accessGate.fail()
+            }
+        }
+    }
+
+    fun setAppForeground(active: Boolean) {
+        _accessState.value = accessGate.foreground(active)
+    }
 
     // Reminder State Management
     val remindPeriod: StateFlow<Boolean> = repository.allSettings
@@ -103,21 +130,25 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     init {
+        retryAccessSettings()
         // Pre-populate some settings if empty
         viewModelScope.launch {
-            if (repository.getSetting("username") == null) {
-                repository.insertSetting("username", "Vajzë")
-            }
-            if (repository.getSetting("cycle_length") == null) {
-                repository.insertSetting("cycle_length", "28")
-            }
-            if (repository.getSetting("period_length") == null) {
-                repository.insertSetting("period_length", "5")
-            }
-            // Set initial reference date to 5 days ago if not exists
-            if (repository.getSetting("last_period_start") == null) {
-                val initialStart = LocalDate.now().minusDays(10).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                repository.insertSetting("last_period_start", initialStart)
+            try {
+                if (repository.getSetting("username") == null) {
+                    repository.insertSetting("username", "Vajzë")
+                }
+                if (repository.getSetting("cycle_length") == null) {
+                    repository.insertSetting("cycle_length", "28")
+                }
+                if (repository.getSetting("period_length") == null) {
+                    repository.insertSetting("period_length", "5")
+                }
+                // A period-start date must come from an explicit record/settings
+                // action. Never seed a health-history date for a new installation.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _accessState.value = accessGate.fail()
             }
         }
     }
@@ -130,85 +161,78 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         _selectedDate.value = _selectedDate.value.plusMonths(delta)
     }
 
-    fun saveLog(flow: Int, pain: Int, mood: String, symptoms: List<String>, notes: String) {
-        viewModelScope.launch {
-            val dateStr = _selectedDate.value.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val log = PeriodDay(
-                dateString = dateStr,
-                flow = flow,
-                pain = pain,
-                mood = mood,
-                symptoms = symptoms.joinToString(","),
-                notes = notes
-            )
-            repository.insertPeriodDay(log)
+    enum class DailySaveResult { SAVED, CONFLICT, FAILED }
 
-            // If log has heavy/medium flow, we can optionally treat this as a potential period start
-            // and update last_period_start if it is earlier or represents a new cycle.
-            if (flow > 0) {
-                // If the user is logging a flow on this day, we should evaluate if we update last period start.
-                val existingStartStr = repository.getSetting("last_period_start")
-                if (existingStartStr.isNullOrEmpty()) {
-                    repository.insertSetting("last_period_start", dateStr)
-                } else {
-                    val existingStart = LocalDate.parse(existingStartStr)
-                    val currentLogDate = _selectedDate.value
-                    // If logged flow is after or equal to existing start but not too far (e.g., inside 1-2 periods),
-                    // or if it's more than 15 days after, let the user manually confirm, or update dynamically:
-                    if (currentLogDate.isBefore(existingStart)) {
-                        repository.insertSetting("last_period_start", dateStr)
-                    }
-                }
-            }
+    // A nullable stream default is not an observed empty day. Read the requested
+    // date before mounting an editor and capturing its immutable save baseline.
+    suspend fun loadDayForEdit(date: LocalDate): PeriodDay? {
+        check(accessState.value.canShowContent)
+        val day = repository.getPeriodDay(date.format(DateTimeFormatter.ISO_LOCAL_DATE))
+        currentCoroutineContext().ensureActive()
+        check(accessState.value.canShowContent)
+        return day
+    }
+
+    suspend fun saveLog(date: LocalDate, expected: PeriodDay?, flow: Int, pain: Int,
+                        mood: String, symptoms: List<String>, notes: String): DailySaveResult {
+        if (!accessState.value.canShowContent || flow !in 0..3 || pain !in 0..3) return DailySaveResult.FAILED
+        val log = PeriodDay(date.format(DateTimeFormatter.ISO_LOCAL_DATE), flow, pain,
+            mood, symptoms.joinToString(","), notes)
+        return try {
+            if (repository.saveConfirmedDay(log, expected)) DailySaveResult.SAVED
+            else DailySaveResult.CONFLICT
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            DailySaveResult.FAILED
         }
     }
 
-    fun deleteLog(dateStr: String) {
-        viewModelScope.launch {
-            repository.deletePeriodDay(dateStr)
+    enum class DailyDeleteResult { DELETED, CONFLICT, FAILED }
+
+    suspend fun deleteLog(expected: PeriodDay): DailyDeleteResult {
+        if (!accessState.value.canShowContent) return DailyDeleteResult.FAILED
+        return try {
+            LocalDate.parse(expected.dateString)
+            if (repository.deleteConfirmedDay(expected)) DailyDeleteResult.DELETED
+            else DailyDeleteResult.CONFLICT
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            DailyDeleteResult.FAILED
         }
     }
 
-    fun saveCyclePeriod(startDate: LocalDate, endDate: LocalDate?) {
-        viewModelScope.launch {
-            val startStr = startDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val endStr = endDate?.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val cycle = CyclePeriod(
-                startDateString = startStr,
-                endDateString = endStr
-            )
-            repository.insertCyclePeriod(cycle)
-            
-            // Align the last_period_start settings key with this cycle start date if appropriate
-            val currentLastStart = repository.getSetting("last_period_start")
-            if (currentLastStart.isNullOrEmpty() || startDate.isAfter(LocalDate.parse(currentLastStart))) {
-                repository.insertSetting("last_period_start", startStr)
-            }
+    enum class CycleSaveResult { SAVED, CONFLICT, FAILED }
+
+    suspend fun saveCyclePeriod(startDate: LocalDate, endDate: LocalDate?,
+                                expected: CyclePeriod?): CycleSaveResult {
+        if (!accessState.value.canShowContent ||
+            (endDate != null && endDate.isBefore(startDate))) return CycleSaveResult.FAILED
+        val cycle = CyclePeriod(expected?.id ?: 0,
+            startDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
+            endDate?.format(DateTimeFormatter.ISO_LOCAL_DATE))
+        return try {
+            if (repository.saveConfirmedCycle(cycle, expected)) CycleSaveResult.SAVED
+            else CycleSaveResult.CONFLICT
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            CycleSaveResult.FAILED
         }
     }
 
-    fun updateCyclePeriod(id: Int, startDate: LocalDate, endDate: LocalDate?) {
-        viewModelScope.launch {
-            val startStr = startDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val endStr = endDate?.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val cycle = CyclePeriod(
-                id = id,
-                startDateString = startStr,
-                endDateString = endStr
-            )
-            repository.insertCyclePeriod(cycle)
-            
-            // Also align last_period_start key
-            val currentLastStart = repository.getSetting("last_period_start")
-            if (currentLastStart.isNullOrEmpty() || startDate.isAfter(LocalDate.parse(currentLastStart))) {
-                repository.insertSetting("last_period_start", startStr)
-            }
-        }
-    }
+    enum class CycleDeleteResult { DELETED, CONFLICT, FAILED }
 
-    fun deleteCyclePeriod(id: Int) {
-        viewModelScope.launch {
-            repository.deleteCyclePeriod(id)
+    suspend fun deleteCyclePeriod(expected: CyclePeriod): CycleDeleteResult {
+        if (!accessState.value.canShowContent || expected.id <= 0) return CycleDeleteResult.FAILED
+        return try {
+            if (repository.deleteConfirmedCycle(expected)) CycleDeleteResult.DELETED
+            else CycleDeleteResult.CONFLICT
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            CycleDeleteResult.FAILED
         }
     }
 
@@ -235,23 +259,21 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         }
     }
 
-    fun unlockWithPin(enteredPin: String): Boolean {
-        if (enteredPin == pinCode.value) {
-            _isUnlocked.value = true
-            return true
-        }
-        return false
+    fun unlockWithPin(enteredPin: String, epoch: Long): Boolean {
+        val accepted = accessGate.unlock(enteredPin, epoch)
+        _accessState.value = accessGate.state
+        return accepted
     }
 
     fun lockApp() {
-        _isUnlocked.value = false
+        _accessState.value = accessGate.lock()
     }
 
     fun savePin(pin: String) {
         viewModelScope.launch {
             repository.insertSetting("pin_code", pin)
             repository.insertSetting("pin_enabled", "true")
-            _isUnlocked.value = true
+            // Unlock only through a confirmed settings emission and PIN entry.
         }
     }
 
@@ -259,25 +281,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         viewModelScope.launch {
             repository.insertSetting("pin_enabled", "false")
             repository.insertSetting("pin_code", "")
-            _isUnlocked.value = false
-        }
-    }
-
-    fun togglePeriodStartToday() {
-        viewModelScope.launch {
-            val todayStr = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-            repository.insertSetting("last_period_start", todayStr)
-            // Log code flow = 2 (medium) for today
-            val existing = repository.getPeriodDay(todayStr)
-            val log = PeriodDay(
-                dateString = todayStr,
-                flow = 2,
-                pain = 1,
-                mood = "🌸 E qetë",
-                symptoms = "Dhimbje barku",
-                notes = "Cikli filloi sot!"
-            )
-            repository.insertPeriodDay(log)
+            lockApp()
         }
     }
 
@@ -295,12 +299,13 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         val colorHex: String
     )
 
-    fun getCycleState(today: LocalDate = LocalDate.now()): CycleState {
-        val lastStartStr = lastPeriodStart.value
-        val cLen = cycleLength.value
-        val pLen = periodLength.value
-
-        if (lastStartStr.isEmpty()) {
+    fun getCycleState(today: LocalDate = LocalDate.now(),
+                      lastStartStr: String = lastPeriodStart.value,
+                      cLen: Int = cycleLength.value,
+                      pLen: Int = periodLength.value): CycleState {
+        val lastStart = try { LocalDate.parse(lastStartStr) }
+                        catch (_: Exception) { null }
+        if (lastStart == null || cLen !in 15..45 || pLen !in 2..10) {
             return CycleState(
                 cycleDay = 0,
                 phaseName = "E pa konfiguruar",
@@ -311,12 +316,6 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
                 isFertile = false,
                 colorHex = "#9CA3AF"
             )
-        }
-
-        val lastStart = try {
-            LocalDate.parse(lastStartStr)
-        } catch (e: Exception) {
-            LocalDate.now()
         }
 
         val daysBetween = ChronoUnit.DAYS.between(lastStart, today)

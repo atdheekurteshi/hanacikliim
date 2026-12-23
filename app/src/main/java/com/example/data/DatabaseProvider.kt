@@ -14,7 +14,9 @@ object DatabaseProvider {
                 HenaDatabase::class.java,
                 "hena_database"
             )
-                .fallbackToDestructiveMigration()
+                // Preserve the database if an upgrade path is missing. A verified
+                // migration is required before release; never erase health data
+                // to make an incompatible schema open successfully.
                 .build()
             INSTANCE = instance
             instance
