@@ -1,22 +1,18 @@
-import type { AppSettings } from '../types';
+import { STORAGE_KEYS } from './storage';
 
 /**
- * The PIN is stored only as a salted PBKDF2 hash. A 4-digit PIN has just 10,000
- * possibilities, so this keeps the PIN itself from being read (people reuse them),
- * but it does not protect the diary from someone who can read the browser's storage.
+ * Settings keep the PIN in `pinCode` as a salted PBKDF2 hash: "pbkdf2:<salt>:<hash>".
+ * Earlier versions stored the 4 digits themselves; `secureStoredPin` converts those.
+ *
+ * A 4-digit PIN has just 10,000 possibilities, so this keeps the PIN itself from being
+ * read (people reuse them), but it does not protect the diary from someone who can
+ * already read the browser's storage.
  */
 const ITERATIONS = 210_000;
 
 const FREE_ATTEMPTS = 5;
-const FIRST_LOCKOUT_MS = 30_000;
-const MAX_LOCKOUT_MS = 60 * 60_000;
-
-export type PinCredential = Pick<AppSettings, 'pinHash' | 'pinSalt'>;
-
-export interface PinAttempts {
-  failed: number;
-  lockedUntil: number; // epoch ms
-}
+const FIRST_WAIT_MS = 30_000;
+const MAX_WAIT_MS = 60 * 60_000;
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], b => parseInt(b, 16));
@@ -31,20 +27,45 @@ async function derive(pin: string, salt: Uint8Array<ArrayBuffer>): Promise<strin
   return toHex(new Uint8Array(bits));
 }
 
-export async function createPinCredential(pin: string): Promise<PinCredential> {
+export const isPlainTextPin = (stored: string) => /^\d{1,4}$/.test(stored);
+
+export async function hashPin(pin: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  return { pinHash: await derive(pin, salt), pinSalt: toHex(salt) };
+  return `pbkdf2:${toHex(salt)}:${await derive(pin, salt)}`;
 }
 
-export async function verifyPin(pin: string, { pinHash, pinSalt }: PinCredential): Promise<boolean> {
-  if (!pinHash || !pinSalt) return false;
-  return (await derive(pin, fromHex(pinSalt))) === pinHash;
+export async function verifyPin(pin: string, stored: string): Promise<boolean> {
+  if (isPlainTextPin(stored)) return pin === stored;
+  const [scheme, salt, hash] = stored.split(':');
+  return scheme === 'pbkdf2' && Boolean(hash) && (await derive(pin, fromHex(salt))) === hash;
+}
+
+export interface PinAttempts {
+  failed: number;
+  waitUntil: number; // epoch ms
 }
 
 /** From the 5th wrong PIN in a row, each one doubles the wait: 30 s, 1 min, 2 min... up to 1 hour. */
-export function recordFailedAttempt(attempts: PinAttempts, now = Date.now()): PinAttempts {
-  const failed = attempts.failed + 1;
-  if (failed < FREE_ATTEMPTS) return { failed, lockedUntil: 0 };
-  const wait = Math.min(FIRST_LOCKOUT_MS * 2 ** (failed - FREE_ATTEMPTS), MAX_LOCKOUT_MS);
-  return { failed, lockedUntil: now + wait };
+export function recordWrongPin({ failed }: PinAttempts, now = Date.now()): PinAttempts {
+  const total = failed + 1;
+  if (total < FREE_ATTEMPTS) return { failed: total, waitUntil: 0 };
+  return { failed: total, waitUntil: now + Math.min(FIRST_WAIT_MS * 2 ** (total - FREE_ATTEMPTS), MAX_WAIT_MS) };
+}
+
+export function loadPinAttempts(): PinAttempts {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.PIN_ATTEMPTS) ?? '');
+    if (Number.isInteger(saved.failed) && Number.isFinite(saved.waitUntil)) return saved;
+  } catch {
+    // Nothing saved, or not readable
+  }
+  return { failed: 0, waitUntil: 0 };
+}
+
+export function savePinAttempts(attempts: PinAttempts): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PIN_ATTEMPTS, JSON.stringify(attempts));
+  } catch {
+    // The lock screen still counts attempts in memory
+  }
 }

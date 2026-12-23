@@ -1,32 +1,27 @@
-import type { NextFunction, Request, Response } from 'express';
+import { randomBytes } from 'node:crypto';
+import type { Request, RequestHandler, Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { createSessionToken, verifySessionToken } from './session';
 
 export interface Limits {
-  /** New sessions one network address may create per hour. */
+  /** New sessions one network address may start per hour. */
   sessionsPerIpPerHour: number;
   /** AI requests one session may make per minute. */
   perSessionPerMinute: number;
   /** AI requests one session may make per day. */
   perSessionPerDay: number;
-  /** Voice and image requests (the expensive ones) one session may make per day. */
-  mediaPerSessionPerDay: number;
   /** AI requests one network address may make per day, across all its sessions. */
   perIpPerDay: number;
   /** AI requests the whole server will make per day. This is what caps the Gemini bill. */
   totalPerDay: number;
-  /** Voice and image requests the whole server will make per day. */
-  totalMediaPerDay: number;
 }
 
 export const DEFAULT_LIMITS: Limits = {
   sessionsPerIpPerHour: 30,
   perSessionPerMinute: 10,
   perSessionPerDay: 60,
-  mediaPerSessionPerDay: 15,
   perIpPerDay: 300,
-  totalPerDay: 2000,
-  totalMediaPerDay: 200
+  totalPerDay: 2000
 };
 
 const MINUTE = 60 * 1000;
@@ -43,27 +38,28 @@ const everyone = () => 'all';
 
 type KeyGenerator = (req: Request, res: Response) => string;
 
-function limiter(windowMs: number, limit: number, keyGenerator: KeyGenerator, error: string, status = 429) {
+function limiter(windowMs: number, limit: number, keyGenerator: KeyGenerator, error: string, statusCode = 429) {
   return rateLimit({
     windowMs,
     limit,
     keyGenerator,
-    statusCode: status,
+    statusCode,
     message: { error },
     standardHeaders: 'draft-7',
     legacyHeaders: false
   });
 }
 
+/** Counters are in memory: they reset at restart and are separate for each server instance. */
 export function createProtection(secret: string, limits: Limits) {
-  const issueSession = [
+  const issueSession: RequestHandler[] = [
     limiter(HOUR, limits.sessionsPerIpPerHour, byIp, TOO_FAST),
-    (_req: Request, res: Response) => {
+    (_req, res) => {
       res.set('Cache-Control', 'no-store').json({ token: createSessionToken(secret) });
     }
   ];
 
-  const requireSession = (req: Request, res: Response, next: NextFunction) => {
+  const requireSession: RequestHandler = (req, res, next) => {
     const [scheme, token] = (req.get('authorization') ?? '').split(' ');
     const sessionId = scheme === 'Bearer' && token ? verifySessionToken(token, secret) : null;
     if (!sessionId) {
@@ -74,19 +70,43 @@ export function createProtection(secret: string, limits: Limits) {
     next();
   };
 
-  // Narrowest limit first, so that one noisy client is stopped by its own limit
-  // before it can use up the shared daily allowance.
-  const aiLimits = [
-    limiter(MINUTE, limits.perSessionPerMinute, bySession, TOO_FAST),
-    limiter(DAY, limits.perSessionPerDay, bySession, DAILY_LIMIT),
-    limiter(DAY, limits.perIpPerDay, byIp, DAILY_LIMIT)
-  ];
-  const mediaLimits = [
-    limiter(DAY, limits.mediaPerSessionPerDay, bySession, DAILY_LIMIT),
-    limiter(DAY, limits.totalMediaPerDay, everyone, BUSY, 503)
-  ];
-  // Runs last, after the request has been validated, just before Gemini is called.
-  const totalLimit = limiter(DAY, limits.totalPerDay, everyone, BUSY, 503);
-
-  return { issueSession, requireSession, aiLimits, mediaLimits, totalLimit };
+  return {
+    issueSession,
+    // Goes before the request body is read. Narrowest limit first, so that one noisy
+    // client is stopped by its own limit.
+    callerLimits: [
+      requireSession,
+      limiter(MINUTE, limits.perSessionPerMinute, bySession, TOO_FAST),
+      limiter(DAY, limits.perSessionPerDay, bySession, DAILY_LIMIT),
+      limiter(DAY, limits.perIpPerDay, byIp, DAILY_LIMIT)
+    ] as RequestHandler[],
+    // Goes last, so that refused requests do not use up the shared daily allowance.
+    totalLimit: limiter(DAY, limits.totalPerDay, everyone, BUSY, 503) as RequestHandler
+  };
 }
+
+function wholeNumber(env: NodeJS.ProcessEnv, name: string): number | undefined {
+  const raw = env[name];
+  if (!raw) return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) throw new Error(`${name} must be a whole number, got "${raw}"`);
+  return value;
+}
+
+export function protectionFromEnv(env: NodeJS.ProcessEnv) {
+  if (env.SESSION_SECRET && env.SESSION_SECRET.length < 32) {
+    throw new Error('SESSION_SECRET must be at least 32 characters');
+  }
+  if (!env.SESSION_SECRET) {
+    console.warn('SESSION_SECRET is not set: using a temporary one, so AI sessions end when the server restarts.');
+  }
+  return {
+    trustProxy: wholeNumber(env, 'TRUST_PROXY') ?? 0,
+    ...createProtection(env.SESSION_SECRET || createTemporarySecret(), {
+      ...DEFAULT_LIMITS,
+      totalPerDay: wholeNumber(env, 'AI_DAILY_LIMIT') ?? DEFAULT_LIMITS.totalPerDay
+    })
+  };
+}
+
+const createTemporarySecret = () => randomBytes(32).toString('hex');

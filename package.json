@@ -8,8 +8,12 @@
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "lint": "tsc",
-    "test": "tsx --test tests/*.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:unit": "esbuild server/aiPrivacy.ts src/utils/aiPrivacy.ts --bundle --platform=node --format=esm --packages=external --outdir=.test-ai --out-extension:.js=.mjs && esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts src/utils/privacyExport.ts --bundle --platform=node --format=esm --outdir=.test-build && node --test tests/*.test.mjs",
+    "test:security": "tsx --test tests/ai-protection.test.ts tests/pin.test.ts",
+    "test:ai-privacy": "esbuild server/aiPrivacy.ts src/utils/aiPrivacy.ts --bundle --platform=node --format=esm --packages=external --outdir=.test-ai --out-extension:.js=.mjs && node --test tests/ai-privacy.test.mjs",
+    "test:daily": "esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts --bundle --platform=node --format=esm --outdir=.test-build && esbuild tests/daily-entry-render.test.tsx --bundle --platform=node --format=esm --packages=external --outfile=.test-build/daily-entry-render.test.mjs && node --test tests/daily-entry.test.mjs tests/persistence.test.mjs tests/quick-start.test.mjs tests/privacy.test.mjs .test-build/daily-entry-render.test.mjs",
+    "test:privacy-export": "esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts src/utils/privacyExport.ts --bundle --platform=node --format=esm --outdir=.test-build && esbuild tests/privacy-export-render.test.tsx --bundle --platform=node --format=esm --packages=external --outfile=.test-build/privacy-export-render.test.mjs && node --test tests/privacy-export.test.mjs tests/privacy.test.mjs tests/persistence.test.mjs .test-build/privacy-export-render.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.15.0",

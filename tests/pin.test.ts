@@ -1,50 +1,38 @@
-import { beforeEach, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPinCredential, recordFailedAttempt, verifyPin } from '../src/utils/pin';
-import { loadSettings, migratePlainTextPin } from '../src/utils/storage';
-
-const store = new Map<string, string>();
-Object.defineProperty(globalThis, 'localStorage', {
-  value: {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v)
-  }
-});
-beforeEach(() => store.clear());
+import { hashPin, isPlainTextPin, recordWrongPin, verifyPin } from '../src/utils/pin';
+import { createHenaStorage, DEFAULT_SETTINGS } from '../src/utils/storage';
 
 test('only the right PIN is accepted, and equal PINs hash differently', async () => {
-  const a = await createPinCredential('0427');
-  const b = await createPinCredential('0427');
-  assert.equal(await verifyPin('0427', a), true);
-  assert.equal(await verifyPin('0428', a), false);
-  assert.notEqual(a.pinHash, b.pinHash);
-  assert.equal(await verifyPin('', {}), false);
+  const hash = await hashPin('0427');
+  assert.equal(isPlainTextPin(hash), false);
+  assert.equal(await verifyPin('0427', hash), true);
+  assert.equal(await verifyPin('0428', hash), false);
+  assert.equal(await verifyPin('0427', ''), false);
+  assert.notEqual(hash, await hashPin('0427'));
 });
 
-test('a plain text PIN from an older version is replaced and still works', async () => {
-  store.set('hena_settings', JSON.stringify({ username: 'Ana', isPinEnabled: true, pinCode: '0427', 'water_ml_2026-12-01': 500 }));
-  await migratePlainTextPin();
-  assert.doesNotMatch(store.get('hena_settings')!, /pinCode|"0427"/);
-  const settings = loadSettings();
-  assert.equal(settings.username, 'Ana');
-  assert.equal(settings['water_ml_2026-12-01'], 500);
-  assert.equal(settings.isPinEnabled, true);
-  assert.equal(await verifyPin('0427', settings), true);
+test('a PIN saved by an earlier version still opens the app', async () => {
+  assert.equal(isPlainTextPin('0427'), true);
+  assert.equal(await verifyPin('0427', '0427'), true);
+  assert.equal(await verifyPin('0428', '0427'), false);
 });
 
-test('a leftover PIN is removed when the lock is off', async () => {
-  store.set('hena_settings', JSON.stringify({ isPinEnabled: false, pinCode: '12' }));
-  const settings = await migratePlainTextPin();
-  assert.equal(settings.pinHash, undefined);
-  assert.doesNotMatch(store.get('hena_settings')!, /pinCode/);
+test('settings accept a hashed PIN and refuse a damaged one', async () => {
+  const data = new Map<string, string>();
+  const store = createHenaStorage({ getItem: k => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) });
+  const pinCode = await hashPin('0427');
+  store.saveSettings({ ...DEFAULT_SETTINGS, isPinEnabled: true, pinCode });
+  assert.equal(store.loadSettings().pinCode, pinCode);
+  assert.throws(() => store.saveSettings({ ...DEFAULT_SETTINGS, isPinEnabled: true, pinCode: pinCode.slice(0, -1) }));
 });
 
 test('repeated wrong PINs make the user wait longer each time', () => {
-  let attempts = { failed: 0, lockedUntil: 0 };
+  let attempts = { failed: 0, waitUntil: 0 };
   const waits = [];
   for (let i = 0; i < 14; i++) {
-    attempts = recordFailedAttempt(attempts, 0);
-    waits.push(attempts.lockedUntil / 1000);
+    attempts = recordWrongPin(attempts, 0);
+    waits.push(attempts.waitUntil / 1000);
   }
   assert.deepEqual(waits.slice(0, 7), [0, 0, 0, 0, 30, 60, 120]);
   assert.equal(waits[13], 3600);

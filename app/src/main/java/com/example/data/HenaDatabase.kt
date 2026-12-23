@@ -7,6 +7,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
+import java.time.LocalDate
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 
@@ -34,42 +36,100 @@ data class CyclePeriod(
 )
 
 @Dao
-interface PeriodDao {
+abstract class PeriodDao {
     @Query("SELECT * FROM period_days ORDER BY dateString DESC")
-    fun getAllPeriodDaysFlow(): Flow<List<PeriodDay>>
+    abstract fun getAllPeriodDaysFlow(): Flow<List<PeriodDay>>
 
     @Query("SELECT * FROM period_days ORDER BY dateString DESC")
-    suspend fun getAllPeriodDays(): List<PeriodDay>
+    abstract suspend fun getAllPeriodDays(): List<PeriodDay>
 
     @Query("SELECT * FROM period_days WHERE dateString = :dateString LIMIT 1")
-    suspend fun getPeriodDay(dateString: String): PeriodDay?
+    abstract suspend fun getPeriodDay(dateString: String): PeriodDay?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPeriodDay(periodDay: PeriodDay)
+    abstract suspend fun insertPeriodDay(periodDay: PeriodDay)
 
     @Query("DELETE FROM period_days WHERE dateString = :dateString")
-    suspend fun deletePeriodDay(dateString: String)
+    abstract suspend fun deletePeriodDay(dateString: String)
 
     @Query("SELECT * FROM app_settings")
-    fun getAllSettingsFlow(): Flow<List<AppSetting>>
+    abstract fun getAllSettingsFlow(): Flow<List<AppSetting>>
 
     @Query("SELECT * FROM app_settings WHERE `key` = :key LIMIT 1")
-    suspend fun getSetting(key: String): AppSetting?
+    abstract suspend fun getSetting(key: String): AppSetting?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSetting(setting: AppSetting)
+    abstract suspend fun insertSetting(setting: AppSetting)
 
-    @Query("DELETE FROM app_settings WHERE `key` = :key")
-    suspend fun deleteSetting(key: String)
+    /** Saves all of the settings or none of them. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertSettings(settings: List<AppSetting>)
 
     @Query("SELECT * FROM cycle_periods ORDER BY startDateString DESC")
-    fun getAllCyclePeriodsFlow(): Flow<List<CyclePeriod>>
+    abstract fun getAllCyclePeriodsFlow(): Flow<List<CyclePeriod>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCyclePeriod(cyclePeriod: CyclePeriod)
+    abstract suspend fun insertCyclePeriod(cyclePeriod: CyclePeriod): Long
+
+    @Query("SELECT * FROM cycle_periods WHERE id = :id LIMIT 1")
+    abstract suspend fun getCyclePeriod(id: Int): CyclePeriod?
+
+    @Query("SELECT * FROM cycle_periods WHERE startDateString = :start")
+    abstract suspend fun getCyclesStarting(start: String): List<CyclePeriod>
+
+    @Transaction
+    open suspend fun saveConfirmedCycle(cycle: CyclePeriod, expected: CyclePeriod?): Boolean {
+        require((expected == null && cycle.id == 0) || (expected != null && expected.id == cycle.id))
+        if (expected != null && getCyclePeriod(cycle.id) != expected) return false
+        // Also blocks a second create after an uncertain acknowledgement.
+        if (getCyclesStarting(cycle.startDateString).any { it.id != cycle.id || expected == null }) return false
+        val id = insertCyclePeriod(cycle)
+        check(id in 1L..Int.MAX_VALUE.toLong())
+        val written = cycle.copy(id = id.toInt())
+        val anchor = getSetting("last_period_start")?.value
+        if (anchor.isNullOrEmpty() || LocalDate.parse(cycle.startDateString).isAfter(LocalDate.parse(anchor))) {
+            insertSetting(AppSetting("last_period_start", cycle.startDateString))
+            check(getSetting("last_period_start")?.value == cycle.startDateString)
+        }
+        check(getCyclePeriod(written.id) == written) { "Cycle save readback mismatch" }
+        return true
+    }
 
     @Query("DELETE FROM cycle_periods WHERE id = :id")
-    suspend fun deleteCyclePeriod(id: Int)
+    abstract suspend fun deleteCyclePeriod(id: Int)
+
+    @Transaction
+    open suspend fun deleteConfirmedCycle(expected: CyclePeriod): Boolean {
+        require(expected.id > 0)
+        if (getCyclePeriod(expected.id) != expected) return false
+        deleteCyclePeriod(expected.id)
+        check(getCyclePeriod(expected.id) == null) { "Cycle delete readback mismatch" }
+        return true
+    }
+    // The baseline comparison and all writes/readback run under one Room transaction.
+    @Transaction
+    open suspend fun saveConfirmedDay(log: PeriodDay, expected: PeriodDay?): Boolean {
+        require(expected == null || expected.dateString == log.dateString)
+        if (getPeriodDay(log.dateString) != expected) return false
+        insertPeriodDay(log)
+        if (log.flow > 0) {
+            val anchor = getSetting("last_period_start")?.value
+            if (anchor.isNullOrEmpty() || LocalDate.parse(log.dateString).isBefore(LocalDate.parse(anchor))) {
+                insertSetting(AppSetting("last_period_start", log.dateString))
+            }
+        }
+        check(getPeriodDay(log.dateString) == log) { "Daily save readback mismatch" }
+        return true
+    }
+    @Transaction
+    open suspend fun deleteConfirmedDay(expected: PeriodDay): Boolean {
+        require(LocalDate.parse(expected.dateString).toString() == expected.dateString)
+        if (getPeriodDay(expected.dateString) != expected) return false
+        deletePeriodDay(expected.dateString)
+        check(getPeriodDay(expected.dateString) == null) { "Daily delete readback mismatch" }
+        return true
+    }
+
 }
 
 @Database(entities = [PeriodDay::class, AppSetting::class, CyclePeriod::class], version = 2, exportSchema = true)
@@ -78,6 +138,10 @@ abstract class HenaDatabase : RoomDatabase() {
 }
 
 class PeriodRepository(private val periodDao: PeriodDao) {
+    suspend fun deleteConfirmedCycle(expected: CyclePeriod): Boolean =
+        periodDao.deleteConfirmedCycle(expected)
+    suspend fun saveConfirmedCycle(cycle: CyclePeriod, expected: CyclePeriod?): Boolean =
+        periodDao.saveConfirmedCycle(cycle, expected)
     val allPeriodDays: Flow<List<PeriodDay>> = periodDao.getAllPeriodDaysFlow()
     val allSettings: Flow<List<AppSetting>> = periodDao.getAllSettingsFlow()
     val allCyclePeriods: Flow<List<CyclePeriod>> = periodDao.getAllCyclePeriodsFlow()
@@ -90,9 +154,12 @@ class PeriodRepository(private val periodDao: PeriodDao) {
         periodDao.insertPeriodDay(periodDay)
     }
 
-    suspend fun deletePeriodDay(dateString: String) {
-        periodDao.deletePeriodDay(dateString)
+    suspend fun saveConfirmedDay(log: PeriodDay, expected: PeriodDay?): Boolean {
+        return periodDao.saveConfirmedDay(log, expected)
     }
+
+    suspend fun deleteConfirmedDay(expected: PeriodDay): Boolean =
+        periodDao.deleteConfirmedDay(expected)
 
     suspend fun getSetting(key: String): String? {
         return periodDao.getSetting(key)?.value
@@ -102,15 +169,12 @@ class PeriodRepository(private val periodDao: PeriodDao) {
         periodDao.insertSetting(AppSetting(key, value))
     }
 
-    suspend fun deleteSetting(key: String) {
-        periodDao.deleteSetting(key)
+    suspend fun insertSettings(values: Map<String, String>) {
+        periodDao.insertSettings(values.map { (key, value) -> AppSetting(key, value) })
     }
 
     suspend fun insertCyclePeriod(cyclePeriod: CyclePeriod) {
         periodDao.insertCyclePeriod(cyclePeriod)
     }
 
-    suspend fun deleteCyclePeriod(id: Int) {
-        periodDao.deleteCyclePeriod(id)
-    }
 }

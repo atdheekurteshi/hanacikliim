@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Edit3, Trash2 } from 'lucide-react';
 import { AppSettings, PeriodDay } from '../types';
 import {
@@ -11,13 +11,19 @@ import {
 } from '../utils/cycle';
 import { SymptomLogModal } from './SymptomLogModal';
 
+// Date's numeric constructor remaps years 0–99 to 1900–1999.
+function calendarDate(year:number,month:number,day:number){
+  const date=new Date(0);date.setHours(0,0,0,0);date.setFullYear(year,month,day);return date;
+}
+function monthStart(dateStr:string){const d=parseISODate(dateStr);return calendarDate(d.getFullYear(),d.getMonth(),1);}
+
 interface KalendariViewProps {
   settings: AppSettings;
   periodDays: PeriodDay[];
   selectedDateStr: string;
   onSelectDate: (dateStr: string) => void;
-  onSaveLog: (log: PeriodDay) => void;
-  onDeleteLog: (dateStr: string) => void;
+  onSaveLog: (log: PeriodDay, expected:PeriodDay|null) => boolean | void;
+  onDeleteLog: (log: PeriodDay) => void;
 }
 
 export const KalendariView: React.FC<KalendariViewProps> = ({
@@ -28,23 +34,26 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
   onSaveLog,
   onDeleteLog
 }) => {
-  const [viewDate, setViewDate] = useState(() => parseISODate(selectedDateStr));
+  const [viewDate, setViewDate] = useState(() => monthStart(selectedDateStr));
   const [showLogModal, setShowLogModal] = useState(false);
+  const selectedMonth=selectedDateStr.slice(0,7);
+  useEffect(()=>{setViewDate(monthStart(selectedDateStr));},[selectedMonth]);
 
   const selectedLog = periodDays.find(d => d.dateString === selectedDateStr);
 
   const navigateMonth = (delta: number) => {
-    const updated = new Date(viewDate);
-    updated.setMonth(updated.getMonth() + delta);
-    setViewDate(updated);
+    setViewDate(current=>{
+      const updated=calendarDate(current.getFullYear(),current.getMonth()+delta,1);
+      return updated.getFullYear()<0||updated.getFullYear()>9999?current:updated;
+    });
   };
 
   // Calendar Grid Calculations
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth(); // 0-indexed
 
-  const firstDayOfMonth = new Date(year, month, 1);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayOfMonth = calendarDate(year, month, 1);
+  const daysInMonth = calendarDate(year, month + 1, 0).getDate();
 
   // Day of week: 0 = Sunday, 1 = Monday. We want Monday = 0, Sunday = 6.
   const rawDay = firstDayOfMonth.getDay();
@@ -70,11 +79,12 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
             onClick={() => navigateMonth(-1)}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition cursor-pointer"
             aria-label="Muaji i kaluar"
+            disabled={year===0&&month===0}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <h2 className="font-bold text-base text-white">
+          <h2 aria-live="polite" aria-atomic="true" className="font-bold text-base text-white">
             {getMonthYearAlbanian(formatISODate(viewDate))}
           </h2>
 
@@ -82,6 +92,7 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
             onClick={() => navigateMonth(1)}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white transition cursor-pointer"
             aria-label="Muaji tjetër"
+            disabled={year===9999&&month===11}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -105,7 +116,7 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
               return <div key={cellIdx} className="aspect-square" />;
             }
 
-            const cellDate = new Date(year, month, dayNum);
+            const cellDate = calendarDate(year, month, dayNum);
             const cellDateStr = formatISODate(cellDate);
 
             const isToday = cellDateStr === todayISO;
@@ -135,6 +146,9 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
             return (
               <button
                 key={cellIdx}
+                aria-label={`${formatToAlbanianDate(cellDateStr)} ${year}`}
+                aria-pressed={isSelected}
+                aria-current={isToday?'date':undefined}
                 onClick={() => onSelectDate(cellDateStr)}
                 className={`aspect-square rounded-full flex flex-col items-center justify-center relative transition cursor-pointer ${
                   isSelected
@@ -177,6 +191,7 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
           </div>
 
           <button
+            aria-haspopup="dialog"
             onClick={() => setShowLogModal(true)}
             className="px-3 py-1.5 rounded-xl bg-[#FF3366]/20 hover:bg-[#FF3366]/30 text-[#FF3366] font-bold text-xs flex items-center gap-1 transition cursor-pointer"
           >
@@ -249,7 +264,8 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
 
             <div className="flex justify-end pt-2">
               <button
-                onClick={() => onDeleteLog(selectedDateStr)}
+                aria-haspopup="dialog"
+                onClick={() => onDeleteLog(selectedLog)}
                 className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold flex items-center gap-1 transition cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -262,12 +278,13 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
 
       {/* Log Modal */}
       {showLogModal && (
-        <SymptomLogModal
+        <SymptomLogModal key={selectedDateStr}
           selectedDateStr={selectedDateStr}
           existingLog={selectedLog}
-          onSaveLog={log => {
-            onSaveLog(log);
+          onSaveLog={async (log,expected) => {
+            if (await onSaveLog(log,expected) === false) return false;
             setShowLogModal(false);
+            return true;
           }}
           onClose={() => setShowLogModal(false)}
         />

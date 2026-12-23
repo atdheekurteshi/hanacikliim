@@ -14,9 +14,10 @@ object DatabaseProvider {
                 HenaDatabase::class.java,
                 "hena_database"
             )
-                // Never add fallbackToDestructiveMigration(): it deletes the user's diary when the
-                // database version changes. Add a Migration for each new version instead; the
-                // schema of every released version is kept in app/schemas.
+                // Preserve the database if an upgrade path is missing. A verified
+                // migration is required before release; never erase health data
+                // to make an incompatible schema open successfully.
+                // The schema of every released version is kept in app/schemas.
                 .build()
             INSTANCE = instance
             instance

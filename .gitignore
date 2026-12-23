@@ -18,3 +18,5 @@ local.properties
 debug.keystore
 node_modules/
 dist/
+.test-build/
+.test-ai/

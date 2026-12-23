@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ShieldCheck,
   Calendar,
@@ -16,24 +16,30 @@ import {
 } from 'lucide-react';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
-import { createPinCredential } from '../utils/pin';
+import { hashPin } from '../utils/pin';
 
 interface OnboardingModalProps {
   settings: AppSettings;
-  onCompleteOnboarding: (updatedSettings: Partial<AppSettings>) => void;
+  conflict: string | null;
+  onReloadProfile: () => void;
+  onCompleteOnboarding: (updatedSettings: Partial<AppSettings>, reviewed: AppSettings) => void;
   onClose?: () => void;
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   settings,
   onCompleteOnboarding,
+  conflict,
+  onReloadProfile,
   onClose
 }) => {
   const [step, setStep] = useState<number>(1);
 
+  const reviewed = useRef(settings).current;
+
   // Form State
   const [username, setUsername] = useState(settings.username || '');
-  const [appGoal, setAppGoal] = useState<'CYCLE' | 'PREGNANCY' | 'MENOPAUSE'>('CYCLE');
+  const [appGoal, setAppGoal] = useState<'CYCLE' | 'PREGNANCY' | 'MENOPAUSE'>(settings.appGoal ?? 'CYCLE');
   const [cycleLength, setCycleLength] = useState<number>(settings.cycleLength || 28);
   const [periodLength, setPeriodLength] = useState<number>(settings.periodLength || 5);
   const [lastPeriodStart, setLastPeriodStart] = useState<string>(
@@ -42,17 +48,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [knowsLastPeriod, setKnowsLastPeriod] = useState<boolean>(true);
 
   // Symptoms baseline
-  const [selectedBaselineSymptoms, setSelectedBaselineSymptoms] = useState<string[]>([
+  const [selectedBaselineSymptoms, setSelectedBaselineSymptoms] = useState<string[]>(settings.baselineSymptoms ?? [
     'Dhimbje menstruale (Cramps)',
     'Luhatje humori'
   ]);
 
   // Security & Reminders
-  const [enablePin, setEnablePin] = useState<boolean>(false);
+  const [enablePin, setEnablePin] = useState<boolean>(settings.isPinEnabled);
   const [pinCode, setPinCode] = useState<string>('');
   const [pinError, setPinError] = useState<string>('');
-  const [discreetNotifications, setDiscreetNotifications] = useState<boolean>(true);
-  const [discreetText, setDiscreetText] = useState<string>('Pakoja juaj po arrin! 📦');
+  const finishing = useRef(false);
+  const [discreetNotifications, setDiscreetNotifications] = useState<boolean>(settings.discreetNotifications ?? true);
+  const [discreetText, setDiscreetText] = useState<string>(settings.discreetText ?? 'Pakoja juaj po arrin! 📦');
 
   const baselineOptions = [
     'Dhimbje menstruale (Cramps)',
@@ -71,21 +78,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     );
   };
 
+  const keepsSavedPin = reviewed.isPinEnabled && !pinCode;
+  const validPin = !enablePin || keepsSavedPin || pinCode.length === 4;
+
   const handleFinish = async () => {
-    let pinSettings: Partial<AppSettings> = { isPinEnabled: false };
+    if (!validPin || conflict || finishing.current) return;
+    let savedPin = '';
     if (enablePin) {
-      if (pinCode.length !== 4) {
-        setPinError('Kodi PIN duhet të ketë saktësisht 4 shifra.');
-        return;
-      }
+      finishing.current = true;
       try {
-        pinSettings = { isPinEnabled: true, ...(await createPinCredential(pinCode)) };
+        savedPin = keepsSavedPin ? reviewed.pinCode : await hashPin(pinCode);
       } catch {
         setPinError('PIN-i nuk u ruajt. Provoni përsëri ose vazhdoni pa PIN.');
         return;
+      } finally {
+        finishing.current = false;
       }
     }
-
     onCompleteOnboarding({
       username: username.trim() || 'Vajzë',
       appGoal,
@@ -93,11 +102,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       periodLength,
       lastPeriodStart: knowsLastPeriod ? lastPeriodStart : getTodayISO(),
       baselineSymptoms: selectedBaselineSymptoms,
-      ...pinSettings,
+      isPinEnabled: enablePin,
+      pinCode: savedPin,
       discreetNotifications,
-      discreetText,
-      isOnboardingCompleted: true
-    });
+      discreetText
+    }, reviewed);
   };
 
   return (
@@ -150,7 +159,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <span>Protokolli i Privatësisë & Mbrojtjes së të Dhënave</span>
                 </div>
                 <p className="text-[11px] text-[#AFA7CD] leading-relaxed">
-                  Të dhënat tuaja shëndetësore ruhen në mënyrë të enkriptuar vetëm në pajisjen tuaj (lokalisht). Ne respektojmë rregullat strikte të konfidencialitetit (HIPAA / GDPR compliant design).
+                  Shënimet ruhen në këtë shfletues pa enkriptim nga aplikacioni. PIN-i kufizon pamjen, por nuk enkripton të dhënat. Funksionet AI mund të dërgojnë të dhëna te shërbime të jashtme kur përdoren. Përdorni vetëm të dhëna prove deri në përfundimin e kontrollit të privatësisë.
                 </p>
               </div>
 
@@ -162,6 +171,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <User className="w-4 h-4 text-[#A88BFF] absolute left-3.5 top-3" />
                   <input
                     type="text"
+                    aria-label="Emri juaj"
                     value={username}
                     onChange={e => setUsername(e.target.value)}
                     placeholder="Emri juaj (P.sh. Elena)"
@@ -209,26 +219,28 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   const Icon = item.icon;
                   const isSelected = appGoal === item.id;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={item.id}
+                      aria-pressed={isSelected}
                       onClick={() => setAppGoal(item.id as any)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3.5 ${
+                      className={`w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3.5 ${
                         isSelected
                           ? `bg-gradient-to-r ${item.color} shadow-lg scale-[1.02]`
                           : 'bg-white/5 border-white/10 hover:bg-white/10'
                       }`}
                     >
-                      <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5 text-white" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="font-bold text-xs text-white flex items-center justify-between">
+                      <span className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                        <Icon aria-hidden="true" className="w-5 h-5 text-white" />
+                      </span>
+                      <span className="flex-1">
+                        <span className="font-bold text-xs text-white flex items-center justify-between">
                           <span>{item.title}</span>
                           {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
-                        </h3>
-                        <p className="text-[11px] text-[#AFA7CD] mt-0.5">{item.desc}</p>
-                      </div>
-                    </div>
+                        </span>
+                        <span className="block text-[11px] text-[#AFA7CD] mt-0.5">{item.desc}</span>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -265,6 +277,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   {knowsLastPeriod ? (
                     <input
                       type="date"
+                      aria-label="Menstruacionet e fundit"
                       value={lastPeriodStart}
                       onChange={e => setLastPeriodStart(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
@@ -284,6 +297,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   </div>
                   <input
                     type="range"
+                    aria-label="Gjatësia e ciklit"
+                    aria-valuetext={`${cycleLength} Ditë`}
                     min={20}
                     max={40}
                     value={cycleLength}
@@ -305,6 +320,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   </div>
                   <input
                     type="range"
+                    aria-label="Kohëzgjatja e periodave"
+                    aria-valuetext={`${periodLength} Ditë`}
                     min={2}
                     max={10}
                     value={periodLength}
@@ -336,9 +353,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   const active = selectedBaselineSymptoms.includes(sym);
                   return (
                     <button
+                      type="button"
                       key={sym}
+                      aria-pressed={active}
                       onClick={() => toggleSymptom(sym)}
-                      className={`p-3 rounded-2xl border text-xs font-semibold text-left flex items-center justify-between transition cursor-pointer ${
+                      className={`focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white p-3 rounded-2xl border text-xs font-semibold text-left flex items-center justify-between transition cursor-pointer ${
                         active
                           ? 'bg-[#A88BFF]/20 border-[#A88BFF] text-white'
                           : 'bg-white/5 border-white/10 text-[#AFA7CD] hover:bg-white/10'
@@ -373,11 +392,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     </span>
                     <input
                       type="checkbox"
+                      aria-label="PIN Mbrojtës (4 shifra)"
                       checked={enablePin}
-                      onChange={e => {
-                        setEnablePin(e.target.checked);
-                        setPinError('');
-                      }}
+                      onChange={e => setEnablePin(e.target.checked)}
                       className="w-4 h-4 accent-[#A88BFF] cursor-pointer"
                     />
                   </div>
@@ -385,17 +402,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   {enablePin && (
                     <input
                       type="password"
+                      inputMode="numeric"
+                      aria-label="PIN Mbrojtës (4 shifra)"
                       maxLength={4}
                       value={pinCode}
-                      onChange={e => {
-                        setPinCode(e.target.value.replace(/\D/g, ''));
-                        setPinError('');
-                      }}
-                      placeholder="****"
+                      onChange={e => setPinCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder={reviewed.isPinEnabled ? 'PIN-i i ruajtur' : '****'}
                       className="w-full px-3 py-2 rounded-xl bg-white/10 border border-[#A88BFF]/40 text-center font-bold text-lg text-white tracking-widest focus:outline-none"
                     />
                   )}
-                  {pinError && <p className="text-[11px] text-rose-400 font-bold">{pinError}</p>}
                 </div>
 
                 {/* Discreet Mode */}
@@ -407,6 +422,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     </span>
                     <input
                       type="checkbox"
+                      aria-label="Mënyra Diskrete e Njoftimeve"
                       checked={discreetNotifications}
                       onChange={e => setDiscreetNotifications(e.target.checked)}
                       className="w-4 h-4 accent-[#FFB800] cursor-pointer"
@@ -423,6 +439,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       </label>
                       <input
                         type="text"
+                        aria-label="Teksti diskret në ekran"
                         value={discreetText}
                         onChange={e => setDiscreetText(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-xs focus:outline-none"
@@ -434,6 +451,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
           )}
         </div>
+
+        {pinError && <p role="alert" className="mt-3 text-sm">{pinError}</p>}
+
+        {conflict && (
+          <div className="mt-3 space-y-2 text-sm">
+            <p role="alert">{conflict}</p>
+            <button type="button" onClick={onReloadProfile} className="min-h-11 rounded-lg border border-white/30 px-3">
+              Ringarko profilin dhe hiq draftin
+            </button>
+          </div>
+        )}
 
         {/* Navigation Actions */}
         <div className="flex gap-3 pt-6 mt-4 border-t border-white/10">
@@ -457,7 +485,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           ) : (
             <button
               onClick={handleFinish}
-              className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] via-[#A88BFF] to-[#FFB800] text-white font-extrabold text-xs shadow-xl flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
+              disabled={!validPin || !!conflict}
+              className="disabled:opacity-50 flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] via-[#A88BFF] to-[#FFB800] text-white font-extrabold text-xs shadow-xl flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               <span>Përfundo & Hap Hënën</span>

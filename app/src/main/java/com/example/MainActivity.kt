@@ -59,13 +59,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.filled.Lock
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.PeriodDay
 import com.example.data.CyclePeriod
 import com.example.data.PinResult
 import com.example.ui.theme.*
 import com.example.viewmodel.HenaViewModel
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -75,6 +77,7 @@ import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,16 +133,36 @@ fun HenaApp() {
     val context = LocalContext.current
     val viewModel: HenaViewModel = viewModel(factory = HenaViewModel.Factory(context))
 
-    val isPinEnabled by viewModel.isPinEnabled.collectAsStateWithLifecycle()
-    val isUnlocked by viewModel.isUnlocked.collectAsStateWithLifecycle()
+    val access by viewModel.accessState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) viewModel.setAppForeground(true)
+            if (event == Lifecycle.Event.ON_STOP) viewModel.setAppForeground(false)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        viewModel.setAppForeground(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.setAppForeground(false)
+        }
+    }
 
     var currentTab by remember { mutableStateOf(HenaTab.SOT) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
-    if (isPinEnabled == null) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-    } else if (isPinEnabled == true && !isUnlocked) {
-        PinLockScreen(viewModel = viewModel)
+    if (!access.loaded || access.failed || !access.foreground) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (access.failed) "Cilësimet e privatësisë nuk u lexuan. Të dhënat mbeten të fshehura."
+                 else "Duke kontrolluar cilësimet e privatësisë…")
+            if (access.failed) Button(onClick = { viewModel.retryAccessSettings() }) {
+                Text("Provo përsëri")
+            }
+        }
+    } else if (!access.canShowContent) {
+        key(access.epoch) { PinLockScreen(viewModel = viewModel) }
     } else {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -306,11 +329,14 @@ fun SotDashboard(
 ) {
     val username by viewModel.username.collectAsStateWithLifecycle()
     val cycleLengthVal by viewModel.cycleLength.collectAsStateWithLifecycle()
+    val periodLengthVal by viewModel.periodLength.collectAsStateWithLifecycle()
+    val lastPeriodStartStr by viewModel.lastPeriodStart.collectAsStateWithLifecycle()
 
     var selectedDashboardDate by remember { mutableStateOf(LocalDate.now()) }
+    var quickLogDate by remember { mutableStateOf<LocalDate?>(null) }
     val today = LocalDate.now()
 
-    val cycleState = viewModel.getCycleState(selectedDashboardDate)
+    val cycleState = viewModel.getCycleState(selectedDashboardDate, lastPeriodStartStr, cycleLengthVal, periodLengthVal)
     val phaseColor = Color(android.graphics.Color.parseColor(cycleState.colorHex))
     val dateFormatted = viewModel.formatToAlbanianDate(selectedDashboardDate)
 
@@ -407,7 +433,7 @@ fun SotDashboard(
             items(datesList) { date ->
                 val isSelected = date == selectedDashboardDate
                 val isCurrentToday = date == today
-                val stateForDate = viewModel.getCycleState(date)
+                val stateForDate = viewModel.getCycleState(date, lastPeriodStartStr, cycleLengthVal, periodLengthVal)
                 val stateColor = Color(android.graphics.Color.parseColor(stateForDate.colorHex))
                 
                 val dayOfWeekStr = when (date.dayOfWeek.value) {
@@ -603,15 +629,15 @@ fun SotDashboard(
                 ) {
                     CycleIndicatorItem(
                         title = "Periodat tjetër",
-                        value = "Pas ${cycleState.nextPeriodDaysLeft} ditësh",
-                        subtitle = "Më ${cycleState.nextPeriodDateFormatted.substringAfter(", ")}",
+                        value = if (cycleState.cycleDay > 0) "Pas ${cycleState.nextPeriodDaysLeft} ditësh" else "S'ka të dhëna",
+                        subtitle = if (cycleState.cycleDay > 0) "Më ${cycleState.nextPeriodDateFormatted.substringAfter(", ")}" else "Plotëso parametrat",
                         icon = Icons.Filled.DateRange,
                         accentColor = CrimsonRose
                     )
                     CycleIndicatorItem(
                         title = "Dritarja e Ovulimit",
-                        value = if (cycleState.isFertile) "Sot: Pjellore" else "Pas ${cycleState.ovulationDayLeft} ditëve",
-                        subtitle = if (cycleState.isFertile) "Dritare e lartë" else "Gjurmo ditët",
+                        value = if (cycleState.cycleDay <= 0) "S'ka të dhëna" else if (cycleState.isFertile) "Sot: Pjellore" else "Pas ${cycleState.ovulationDayLeft} ditëve",
+                        subtitle = if (cycleState.cycleDay <= 0) "Plotëso parametrat" else if (cycleState.isFertile) "Dritare e lartë" else "Gjurmo ditët",
                         icon = Icons.Filled.Info,
                         accentColor = BlossomGold
                     )
@@ -635,10 +661,10 @@ fun SotDashboard(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Period Toggle Action button with 2026 glowing pill shadow
+        // Open the confirmed daily editor; opening/cancelling never writes.
         Button(
             onClick = {
-                viewModel.togglePeriodStartToday()
+                if (quickLogDate == null) quickLogDate = LocalDate.now()
             },
             colors = ButtonDefaults.buttonColors(
                 containerColor = CrimsonRose,
@@ -664,10 +690,21 @@ fun SotDashboard(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Filluan periodat sot! 🩸",
+                text = "Regjistro të dhënat e sotme",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
+        }
+
+        Text(
+            text = "Kontrolloni të dhënat dhe shtypni Ruaj. Hapja ose anulimi nuk ruan ndryshime.",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        quickLogDate?.let { date ->
+            key(date) {
+                LoadSymptomLogDialog(viewModel, date, onDismiss = { quickLogDate = null })
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -847,14 +884,20 @@ fun WaterTrackerCard(
 fun CycleLoggingComponent(viewModel: HenaViewModel) {
     val allCyclePeriods by viewModel.allCyclePeriods.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    
+    val saveScope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<CyclePeriod?>(null) }
+    var deleteEpoch by remember { mutableLongStateOf(0L) }
+    var deleteError by remember { mutableStateOf("") }
+    var editingBaseline by remember { mutableStateOf<CyclePeriod?>(null) }
+
     // Form Inputs State
     var startDateInput by remember { mutableStateOf(LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)) }
     var endDateInput by remember { mutableStateOf("") }
     var isOngoing by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf("") }
     var successMessage by remember { mutableStateOf("") }
-    
+
     // Editing state: if editingCycleId is not null, we are editing that cycle ID
     var editingCycleId by remember { mutableStateOf<Int?>(null) }
 
@@ -915,7 +958,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = if (editingCycleId != null) {
@@ -940,19 +983,21 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     if (activeOngoingCycle != null) {
                         // There's an active ongoing cycle, offer a single button to CLOSE it today
                         Button(
+                            enabled = !saving && deleteTarget == null,
                             onClick = {
+                                if (saving || deleteTarget != null) return@Button
                                 try {
                                     val startLocal = LocalDate.parse(activeOngoingCycle.startDateString)
                                     val today = LocalDate.now()
                                     if (today.isBefore(startLocal)) {
                                         throw IllegalArgumentException("Data e sotme është para datës së fillimit të ciklit.")
                                     }
-                                    viewModel.updateCyclePeriod(
-                                        id = activeOngoingCycle.id,
-                                        startDate = startLocal,
-                                        endDate = today
-                                    )
-                                    successMessage = "Cikli u mbyll me sukses sot! 🏁"
+                                    editingCycleId = activeOngoingCycle.id
+                                    editingBaseline = activeOngoingCycle
+                                    startDateInput = activeOngoingCycle.startDateString
+                                    endDateInput = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                    isOngoing = false
+                                    successMessage = "Kontrolloni datat dhe shtypni Ruaj."
                                     errorMessage = ""
                                 } catch (e: Exception) {
                                     errorMessage = e.message ?: "Gabim gjatë mbylljes së ciklit."
@@ -968,7 +1013,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             contentPadding = PaddingValues(vertical = 10.dp)
                         ) {
                             Text(
-                                text = "Mbyll ciklin sot 🏁",
+                                text = "Përgatit mbylljen për sot",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -976,11 +1021,16 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     } else {
                         // No active ongoing cycle, offer a single button to START one today
                         Button(
+                            enabled = !saving && deleteTarget == null,
                             onClick = {
+                                if (saving || deleteTarget != null) return@Button
                                 try {
                                     val today = LocalDate.now()
-                                    viewModel.saveCyclePeriod(today, null)
-                                    successMessage = "U regjistrua një cikël i ri sot! 🩸"
+                                    editingBaseline = null
+                                    startDateInput = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                    endDateInput = ""
+                                    isOngoing = true
+                                    successMessage = "Kontrolloni datat dhe shtypni Ruaj."
                                     errorMessage = ""
                                 } catch (e: Exception) {
                                     errorMessage = e.message ?: "Gabim gjatë fillimit të ciklit."
@@ -996,7 +1046,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             contentPadding = PaddingValues(vertical = 10.dp)
                         ) {
                             Text(
-                                text = "Më filloi cikli sot 🩸",
+                                text = "Përgatit fillimin për sot",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1019,9 +1069,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
+                    enabled = !saving && deleteTarget == null,
                     value = startDateInput,
-                    onValueChange = { 
-                        startDateInput = it 
+                    onValueChange = {
+                        if (saving || deleteTarget != null) return@OutlinedTextField
+                        startDateInput = it
                         errorMessage = ""
                         successMessage = ""
                     },
@@ -1031,14 +1083,17 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     trailingIcon = {
-                        IconButton(onClick = {
+                        IconButton(enabled = !saving && deleteTarget == null, onClick = {
+                            if (saving || deleteTarget != null) return@IconButton
                             val initialDate = try { LocalDate.parse(startDateInput.trim()) } catch (e: Exception) { LocalDate.now() }
                             android.app.DatePickerDialog(
                                 context,
                                 { _, year, month, dayOfMonth ->
-                                    startDateInput = LocalDate.of(year, month + 1, dayOfMonth).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                                    errorMessage = ""
-                                    successMessage = ""
+                                    if (!saving && deleteTarget == null) {
+                                        startDateInput = LocalDate.of(year, month + 1, dayOfMonth).format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                        errorMessage = ""
+                                        successMessage = ""
+                                    }
                                 },
                                 initialDate.year,
                                 initialDate.monthValue - 1,
@@ -1058,8 +1113,10 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     )
                 )
                 Button(
-                    onClick = { 
-                        startDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE) 
+                    enabled = !saving && deleteTarget == null,
+                    onClick = {
+                        if (saving || deleteTarget != null) return@Button
+                        startDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                         errorMessage = ""
                         successMessage = ""
                     },
@@ -1081,8 +1138,9 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { 
-                        isOngoing = !isOngoing 
+                    .clickable(enabled = !saving && deleteTarget == null) {
+                        if (saving || deleteTarget != null) return@clickable
+                        isOngoing = !isOngoing
                         if (isOngoing) endDateInput = ""
                         errorMessage = ""
                         successMessage = ""
@@ -1091,9 +1149,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
+                    enabled = !saving && deleteTarget == null,
                     checked = isOngoing,
-                    onCheckedChange = { 
-                        isOngoing = it 
+                    onCheckedChange = {
+                        if (saving || deleteTarget != null) return@Checkbox
+                        isOngoing = it
                         if (isOngoing) endDateInput = ""
                         errorMessage = ""
                         successMessage = ""
@@ -1125,9 +1185,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
+                            enabled = !saving && deleteTarget == null,
                             value = endDateInput,
-                            onValueChange = { 
-                                endDateInput = it 
+                            onValueChange = {
+                                if (saving || deleteTarget != null) return@OutlinedTextField
+                                endDateInput = it
                                 errorMessage = ""
                                 successMessage = ""
                             },
@@ -1137,18 +1199,21 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             trailingIcon = {
-                                IconButton(onClick = {
-                                    val initialDate = try { 
+                                IconButton(enabled = !saving && deleteTarget == null, onClick = {
+                            if (saving || deleteTarget != null) return@IconButton
+                                    val initialDate = try {
                                         if (endDateInput.trim().isNotEmpty()) LocalDate.parse(endDateInput.trim()) else LocalDate.now()
-                                    } catch (e: Exception) { 
-                                        LocalDate.now() 
+                                    } catch (e: Exception) {
+                                        LocalDate.now()
                                     }
                                     android.app.DatePickerDialog(
                                         context,
                                         { _, year, month, dayOfMonth ->
-                                            endDateInput = LocalDate.of(year, month + 1, dayOfMonth).format(DateTimeFormatter.ISO_LOCAL_DATE)
-                                            errorMessage = ""
-                                            successMessage = ""
+                                            if (!saving && deleteTarget == null) {
+                                                endDateInput = LocalDate.of(year, month + 1, dayOfMonth).format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                                errorMessage = ""
+                                                successMessage = ""
+                                            }
                                         },
                                         initialDate.year,
                                         initialDate.monthValue - 1,
@@ -1168,8 +1233,10 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             )
                         )
                         Button(
-                            onClick = { 
-                                endDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE) 
+                            enabled = !saving && deleteTarget == null,
+                            onClick = {
+                                if (saving || deleteTarget != null) return@Button
+                                endDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                                 errorMessage = ""
                                 successMessage = ""
                             },
@@ -1247,9 +1314,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 // If editing, show dynamic Cancel button
                 if (editingCycleId != null) {
                     OutlinedButton(
+                        enabled = !saving && deleteTarget == null,
                         onClick = {
+                            if (saving || deleteTarget != null) return@OutlinedButton
                             // Reset editing mode
                             editingCycleId = null
+                            editingBaseline = null
                             startDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
                             endDateInput = ""
                             isOngoing = true
@@ -1275,7 +1345,9 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
 
                 // Main Save/Update button
                 Button(
+                    enabled = !saving && deleteTarget == null,
                     onClick = {
+                        if (saving || deleteTarget != null) return@Button
                         try {
                             val parsedStart = LocalDate.parse(startDateInput.trim())
                             val parsedEnd = if (isOngoing) null else {
@@ -1284,28 +1356,38 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                                 LocalDate.parse(endDateInput.trim())
                             }
-                            
+
                             if (parsedEnd != null && parsedEnd.isBefore(parsedStart)) {
                                 throw IllegalArgumentException("Data e mbarimit nuk mund të jetë para datës së fillimit.")
                             }
 
-                            val currentEditingId = editingCycleId
-                            if (currentEditingId != null) {
-                                // Update existing
-                                viewModel.updateCyclePeriod(currentEditingId, parsedStart, parsedEnd)
-                                successMessage = "Cikli u përditësua me sukses! 💾"
-                                editingCycleId = null
-                            } else {
-                                // Insert new
-                                viewModel.saveCyclePeriod(parsedStart, parsedEnd)
-                                successMessage = "Cikli u regjistrua me sukses! 🎉"
+                            val submittedBaseline = editingBaseline
+                            if (editingCycleId != null && submittedBaseline?.id != editingCycleId) {
+                                throw IllegalArgumentException("Rihapni ciklin para ruajtjes.")
                             }
-                            
+                            saving = true
+                            successMessage = ""
                             errorMessage = ""
-                            // Reset inputs
-                            if (!isOngoing) {
-                                endDateInput = ""
-                                isOngoing = true
+                            saveScope.launch {
+                                try {
+                                    when (viewModel.saveCyclePeriod(parsedStart, parsedEnd, submittedBaseline)) {
+                                        HenaViewModel.CycleSaveResult.SAVED -> {
+                                            successMessage = "Ruajtja e ciklit u konfirmua."
+                                            editingCycleId = null
+                                            editingBaseline = null
+                                            endDateInput = ""
+                                            isOngoing = true
+                                        }
+                                        HenaViewModel.CycleSaveResult.CONFLICT -> errorMessage =
+                                            "Cikli ka ndryshuar ose kjo datë ekziston. Drafti mbetet; kontrolloni historikun dhe rihapni ciklin."
+                                        HenaViewModel.CycleSaveResult.FAILED -> errorMessage =
+                                            "Ruajtja nuk u konfirmua. Drafti mbetet; kontrolloni historikun para një prove tjetër."
+                                    }
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
+                                } finally {
+                                    saving = false
+                                }
                             }
                         } catch (e: java.time.format.DateTimeParseException) {
                             errorMessage = "Format i pasaktë. Përdorni formatin VVVV-MM-DD (shembull: 2026-06-14)."
@@ -1327,7 +1409,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
                     Text(
-                        text = if (editingCycleId != null) "Përditëso Ciklin 💾" else "Regjistro Ciklin",
+                        text = if (saving && deleteTarget != null) "Duke fshirë…" else if (saving) "Duke ruajtur…" else if (editingCycleId != null) "Përditëso Ciklin 💾" else "Regjistro Ciklin",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1407,9 +1489,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                     color = if (isCurrentEditing) CrimsonRose else Color.Transparent,
                                     shape = RoundedCornerShape(12.dp)
                                 )
-                                .clickable {
+                                .clickable(enabled = !saving && deleteTarget == null) {
+                        if (saving || deleteTarget != null) return@clickable
                                     // Clicking row loads cycle into state for editing
                                     editingCycleId = cycle.id
+                                    editingBaseline = cycle
                                     startDateInput = cycle.startDateString
                                     endDateInput = cycle.endDateString ?: ""
                                     isOngoing = (cycle.endDateString == null)
@@ -1450,8 +1534,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             ) {
                                 // Edit icon/button
                                 IconButton(
+                                    enabled = !saving && deleteTarget == null,
                                     onClick = {
+                                        if (saving || deleteTarget != null) return@IconButton
                                         editingCycleId = cycle.id
+                                        editingBaseline = cycle
                                         startDateInput = cycle.startDateString
                                         endDateInput = cycle.endDateString ?: ""
                                         isOngoing = (cycle.endDateString == null)
@@ -1472,14 +1559,13 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
 
                                 // Delete icon/button
                                 IconButton(
-                                    onClick = { 
-                                        if (editingCycleId == cycle.id) {
-                                            editingCycleId = null
-                                            startDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
-                                            endDateInput = ""
-                                            isOngoing = true
-                                        }
-                                        viewModel.deleteCyclePeriod(cycle.id) 
+                                    enabled = !saving && deleteTarget == null,
+                                    onClick = {
+                                        if (saving || deleteTarget != null) return@IconButton
+                                        deleteEpoch += 1
+                                        deleteTarget = cycle
+                                        deleteError = ""
+                                        successMessage = ""
                                     },
                                     modifier = Modifier.size(32.dp),
                                     colors = IconButtonDefaults.iconButtonColors(
@@ -1508,6 +1594,69 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
             }
         }
     }
+    deleteTarget?.let { target ->
+        val targetEpoch = deleteEpoch
+        AlertDialog(
+            onDismissRequest = {
+                if (!saving && deleteTarget === target && deleteEpoch == targetEpoch) {
+                    deleteTarget = null
+                    deleteError = ""
+                }
+            },
+            title = { Text("Fshi këtë cikël?") },
+            text = {
+                Column {
+                    Text("Fillimi: ${target.startDateString}; mbarimi: ${target.endDateString ?: "në vazhdim"}.")
+                    Text("Kjo heq vetëm këtë regjistër cikli. Shënimet ditore dhe parametrat nuk fshihen. Fshirja nuk mund të zhbëhet këtu.")
+                    if (editingCycleId == target.id) Text("Drafti i këtij cikli hiqet vetëm pasi fshirja të konfirmohet.")
+                    if (deleteError.isNotEmpty()) Text(deleteError, color = MaterialTheme.colorScheme.error)
+                    if (saving) Text("Duke fshirë…")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    if (saving || deleteTarget !== target || deleteEpoch != targetEpoch) return@TextButton
+                    saving = true
+                    deleteError = ""
+                    saveScope.launch {
+                        try {
+                            when (viewModel.deleteCyclePeriod(target)) {
+                                HenaViewModel.CycleDeleteResult.DELETED -> {
+                                    if (editingCycleId == target.id) {
+                                        editingCycleId = null
+                                        editingBaseline = null
+                                        startDateInput = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                        endDateInput = ""
+                                        isOngoing = true
+                                    }
+                                    deleteTarget = null
+                                    errorMessage = ""
+                                    successMessage = "Fshirja e ciklit me fillim ${target.startDateString} u konfirmua."
+                                }
+                                HenaViewModel.CycleDeleteResult.CONFLICT -> deleteError =
+                                    "Regjistri ka ndryshuar ose mungon. Anuloni dhe kontrolloni historikun para se të zgjidhni përsëri."
+                                HenaViewModel.CycleDeleteResult.FAILED -> deleteError =
+                                    "Fshirja nuk u konfirmua. Drafti mbetet. Anuloni dhe kontrolloni historikun para një prove tjetër."
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }) { Text("Fshi ciklin") }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = {
+                    if (!saving && deleteTarget === target && deleteEpoch == targetEpoch) {
+                        deleteTarget = null
+                        deleteError = ""
+                    }
+                }) { Text("Anulo") }
+            }
+        )
+    }
+
 }
 
 @Composable
@@ -1796,8 +1945,9 @@ fun KalendariView(viewModel: HenaViewModel) {
                                 var isPredictedPeriod = false
                                 var isPredictedFertile = false
 
-                                if (lastPeriodStartStr.isNotEmpty()) {
-                                    val lastStart = LocalDate.parse(lastPeriodStartStr)
+                                val lastStart = try { LocalDate.parse(lastPeriodStartStr) }
+                                                catch (_: Exception) { null }
+                                if (lastStart != null && cycleLengthVal in 15..45 && periodLengthVal in 2..10) {
                                     val daysDiff = ChronoUnit.DAYS.between(lastStart, cellDate)
                                     if (daysDiff >= 0) {
                                         val cDay = ((daysDiff % cycleLengthVal).toInt()) + 1
@@ -1881,7 +2031,9 @@ fun KalendariView(viewModel: HenaViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Selected Date Log Details card
-        val selectedDayLog by viewModel.selectedPeriodDay.collectAsStateWithLifecycle()
+        val selectedDayLog = allPeriodDays.firstOrNull {
+            it.dateString == selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        }
         val formattedSelectedDate = viewModel.formatToAlbanianDate(selectedDate)
 
         Card(
@@ -2034,22 +2186,8 @@ fun KalendariView(viewModel: HenaViewModel) {
 
                     Spacer(modifier = Modifier.height(10.dp))
                     // Delete Button
-                    IconButton(
-                        onClick = {
-                            viewModel.deleteLog(log.dateString)
-                        },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.1f),
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        modifier = Modifier.align(Alignment.End).size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Fshij këtë log",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    DailyLogDeleteButton(viewModel, log,
+                        Modifier.align(Alignment.End).size(48.dp))
                 }
             }
         }
@@ -2057,12 +2195,11 @@ fun KalendariView(viewModel: HenaViewModel) {
         Spacer(modifier = Modifier.height(20.dp))
 
         if (showLogDialog) {
-            SymptomLogDialog(
+            key(selectedDate) { LoadSymptomLogDialog(
                 viewModel = viewModel,
                 logDate = selectedDate,
-                existingLog = selectedDayLog,
                 onDismiss = { showLogDialog = false }
-            )
+            ) }
         }
     }
 }
@@ -2239,19 +2376,7 @@ fun DitariView(viewModel: HenaViewModel) {
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
 
-                                    IconButton(
-                                        onClick = { viewModel.deleteLog(log.dateString) },
-                                        modifier = Modifier.size(28.dp),
-                                        colors = IconButtonDefaults.iconButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Delete,
-                                            contentDescription = "Fshij",
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                    DailyLogDeleteButton(viewModel, log, Modifier.size(48.dp))
                                 }
 
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -2913,7 +3038,134 @@ fun InsightPhaseCard(
 
 // --- DIALOGS SECTION ---
 
+// Confirmation is owned by this exact rendered daily row and dialog opening.
+@Composable
+fun DailyLogDeleteButton(viewModel: HenaViewModel, log: PeriodDay, modifier: Modifier = Modifier) {
+    var alive by remember(log, viewModel) { mutableStateOf(true) }
+    var confirmOpen by remember(log, viewModel) { mutableStateOf(false) }
+    var pending by remember(log, viewModel) { mutableStateOf(false) }
+    var epoch by remember(log, viewModel) { mutableIntStateOf(0) }
+    var deleteError by remember(log, viewModel) { mutableStateOf("") }
+    val deleteScope = rememberCoroutineScope()
+    DisposableEffect(log, viewModel) {
+        onDispose { alive = false; epoch += 1 }
+    }
+    val renderedEpoch = epoch
+    val close = {
+        if (alive && !pending && epoch == renderedEpoch) {
+            confirmOpen = false
+            epoch += 1
+            deleteError = ""
+        }
+    }
+    IconButton(enabled = alive && !pending && !confirmOpen, modifier = modifier,
+        onClick = {
+            if (alive && !pending && !confirmOpen && epoch == renderedEpoch) {
+                epoch += 1
+                confirmOpen = true
+                deleteError = ""
+            }
+        }, colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        Icon(Icons.Filled.Delete, contentDescription = "Fshi shënimin e datës ${log.dateString}")
+    }
+    if (alive && confirmOpen) {
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text("Fshi shënimin e datës ${log.dateString}?") },
+            text = {
+                Column {
+                    Text("Kjo heq vetëm këtë shënim ditor. Ciklet, parametrat, kopjet rezervë dhe skedarët e eksportuar nuk fshihen. Kjo nuk mund të zhbëhet këtu.")
+                    if (pending) Text("Duke fshirë…")
+                    if (deleteError.isNotEmpty()) Text(deleteError, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !pending, onClick = {
+                    if (!alive || !confirmOpen || pending || epoch != renderedEpoch) return@TextButton
+                    pending = true
+                    deleteError = ""
+                    deleteScope.launch {
+                        try {
+                            val result = viewModel.deleteLog(log)
+                            if (!alive || epoch != renderedEpoch) return@launch
+                            when (result) {
+                                HenaViewModel.DailyDeleteResult.DELETED -> {
+                                    pending = false
+                                    confirmOpen = false
+                                    epoch += 1
+                                }
+                                HenaViewModel.DailyDeleteResult.CONFLICT -> deleteError =
+                                    "Shënimi ka ndryshuar ose mungon. Anuloni dhe kontrolloni datën para se ta zgjidhni përsëri."
+                                HenaViewModel.DailyDeleteResult.FAILED -> deleteError =
+                                    "Fshirja nuk u konfirmua. Anuloni dhe kontrolloni shënimin para një prove tjetër."
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } finally {
+                            if (alive && epoch == renderedEpoch) pending = false
+                        }
+                    }
+                }) { Text("Fshi shënimin") }
+            },
+            dismissButton = { TextButton(enabled = !pending, onClick = close) { Text("Anulo") } }
+        )
+    }
+}
+
 // 1. SYMPTOM LOG DIALOG (For Calendar screen logging)
+@Composable
+fun LoadSymptomLogDialog(viewModel: HenaViewModel, logDate: LocalDate, onDismiss: () -> Unit) {
+    var loaded by remember(logDate, viewModel) { mutableStateOf(false) }
+    var failed by remember(logDate, viewModel) { mutableStateOf(false) }
+    var baseline by remember(logDate, viewModel) { mutableStateOf<PeriodDay?>(null) }
+    var retry by remember(logDate, viewModel) { mutableIntStateOf(0) }
+    var loaderOpen by remember(logDate, viewModel) { mutableStateOf(true) }
+    DisposableEffect(logDate, viewModel) {
+        onDispose { loaderOpen = false }
+    }
+    val closeLoader = { if (loaderOpen) { loaderOpen = false; onDismiss() } }
+    val dismissLoading = { if (loaderOpen && !loaded) closeLoader() }
+    val renderedRetry = retry
+    LaunchedEffect(logDate, viewModel, retry) {
+        if (!loaderOpen) return@LaunchedEffect
+        val attempt = retry
+        loaded = false
+        failed = false
+        try {
+            val savedBaseline = viewModel.loadDayForEdit(logDate)
+            if (!loaderOpen || retry != attempt) return@LaunchedEffect
+            baseline = savedBaseline
+            loaded = true
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            if (loaderOpen && retry == attempt) failed = true
+        }
+    }
+    if (loaderOpen && loaded) {
+        SymptomLogDialog(viewModel, logDate, baseline, closeLoader)
+    } else if (loaderOpen) {
+        AlertDialog(
+            onDismissRequest = dismissLoading,
+            title = { Text(viewModel.formatToAlbanianDate(logDate)) },
+            text = {
+                Text(if (failed) "Dita nuk u lexua. Provoni përsëri; asgjë nuk u ruajt."
+                     else "Duke lexuar të dhënat e ditës…")
+            },
+            confirmButton = {
+                if (failed) TextButton(onClick = {
+                    if (loaderOpen && !loaded && failed && retry == renderedRetry) {
+                        failed = false; retry += 1
+                    }
+                }) {
+                    Text("Provo përsëri")
+                }
+            },
+            dismissButton = { TextButton(onClick = dismissLoading) { Text("Anulo") } }
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SymptomLogDialog(
@@ -2922,12 +3174,21 @@ fun SymptomLogDialog(
     existingLog: PeriodDay?,
     onDismiss: () -> Unit
 ) {
-    var flow by remember { mutableIntStateOf(existingLog?.flow ?: 0) }
-    var pain by remember { mutableIntStateOf(existingLog?.pain ?: 0) }
-    var mood by remember { mutableStateOf(existingLog?.mood ?: "🌸 E qetë") }
-    var notes by remember { mutableStateOf(existingLog?.notes ?: "") }
+    val baseline = remember(logDate, viewModel) { existingLog }
+    val saveScope = rememberCoroutineScope()
+    var saving by remember(logDate, viewModel) { mutableStateOf(false) }
+    var saveError by remember(logDate, viewModel) { mutableStateOf<String?>(null) }
+    var editorOpen by remember(logDate, viewModel) { mutableStateOf(true) }
+    DisposableEffect(logDate, viewModel) {
+        onDispose { editorOpen = false }
+    }
+    val dismiss = { if (editorOpen && !saving) { editorOpen = false; onDismiss() } }
+    var flow by remember(logDate, viewModel) { mutableIntStateOf(existingLog?.flow ?: 0) }
+    var pain by remember(logDate, viewModel) { mutableIntStateOf(existingLog?.pain ?: 0) }
+    var mood by remember(logDate, viewModel) { mutableStateOf(existingLog?.mood ?: "") }
+    var notes by remember(logDate, viewModel) { mutableStateOf(existingLog?.notes ?: "") }
 
-    val activeSymptoms = remember {
+    val activeSymptoms = remember(logDate, viewModel) {
         mutableStateListOf<String>().apply {
             if (existingLog != null && existingLog.symptoms.isNotEmpty()) {
                 addAll(existingLog.symptoms.split(","))
@@ -2946,7 +3207,7 @@ fun SymptomLogDialog(
         "⚡ E irrituar", "🥺 E ndjeshme", "🤒 Me dhimbje"
     )
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = dismiss) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2973,7 +3234,7 @@ fun SymptomLogDialog(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = dismiss, enabled = editorOpen && !saving, modifier = Modifier.size(32.dp)) {
                         Icon(imageVector = Icons.Filled.Close, contentDescription = "Mbyll")
                     }
                 }
@@ -3011,7 +3272,7 @@ fun SymptomLogDialog(
                                     if (flow == index) CrimsonRose else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable { flow = index }
+                                .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) flow = index }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -3052,7 +3313,7 @@ fun SymptomLogDialog(
                                     if (pain == index) TwilightPurple else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable { pain = index }
+                                .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) pain = index }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -3094,7 +3355,7 @@ fun SymptomLogDialog(
                                     if (isSelected) BlossomGold else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable { mood = m }
+                                .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) mood = m }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Text(
@@ -3134,7 +3395,8 @@ fun SymptomLogDialog(
                                     if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable {
+                                .clickable(enabled = editorOpen && !saving) {
+                                    if (!editorOpen || saving) return@clickable
                                     if (isSelected) activeSymptoms.remove(s) else activeSymptoms.add(s)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -3160,7 +3422,8 @@ fun SymptomLogDialog(
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
                     value = notes,
-                    onValueChange = { notes = it },
+                    onValueChange = { if (editorOpen && !saving) notes = it },
+                    enabled = editorOpen && !saving,
                     placeholder = { Text("Si ndiheni sot?", fontSize = 12.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
@@ -3174,13 +3437,15 @@ fun SymptomLogDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 // Action Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
-                        onClick = onDismiss,
+                        onClick = dismiss,
+                        enabled = editorOpen && !saving,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
                             contentColor = MaterialTheme.colorScheme.onSurface
@@ -3192,15 +3457,36 @@ fun SymptomLogDialog(
                     }
 
                     Button(
+                        enabled = editorOpen && !saving,
                         onClick = {
-                            viewModel.saveLog(
-                                flow = flow,
-                                pain = pain,
-                                mood = mood,
-                                symptoms = activeSymptoms.toList(),
-                                notes = notes
-                            )
-                            onDismiss()
+                            if (editorOpen && !saving) {
+                                saving = true
+                                saveError = null
+                                val submittedFlow = flow
+                                val submittedPain = pain
+                                val submittedMood = mood
+                                val submittedSymptoms = activeSymptoms.toList()
+                                val submittedNotes = notes
+                                saveScope.launch {
+                                    try {
+                                        val result = viewModel.saveLog(logDate, baseline, submittedFlow, submittedPain, submittedMood,
+                                                submittedSymptoms, submittedNotes)
+                                        if (!editorOpen) return@launch
+                                        when (result) {
+                                            HenaViewModel.DailySaveResult.SAVED -> {
+                                                saving = false
+                                                dismiss()
+                                            }
+                                            HenaViewModel.DailySaveResult.CONFLICT -> saveError =
+                                                "Regjistri ka ndryshuar. Drafti mbetet këtu. Kopjoni shënimet dhe rihapni datën para se të provoni përsëri."
+                                            HenaViewModel.DailySaveResult.FAILED -> saveError =
+                                                "Ruajtja nuk u konfirmua. Drafti mbetet këtu. Kontrolloni regjistrin pas rihapjes; mos supozoni se u ruajt."
+                                        }
+                                    } finally {
+                                        if (editorOpen) saving = false
+                                    }
+                                }
+                            }
                         },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
@@ -3208,7 +3494,7 @@ fun SymptomLogDialog(
                         modifier = Modifier.weight(1.5f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(text = "Ruaj", fontSize = 13.sp, color = Color.White)
+                        Text(text = if (saving) "Duke ruajtur…" else "Ruaj", fontSize = 13.sp, color = Color.White)
                     }
                 }
             }
@@ -3481,7 +3767,7 @@ fun SettingsDialog(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        if (isPinEnabled == true) {
+                        if (isPinEnabled) {
                             // PIN is Active status
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -4031,8 +4317,9 @@ fun PinLockScreen(viewModel: HenaViewModel) {
 
     LaunchedEffect(enteredCode) {
         if (enteredCode.length == 4) {
+            val attemptEpoch = viewModel.accessState.value.epoch
             kotlinx.coroutines.delay(150)
-            when (val result = viewModel.unlockWithPin(enteredCode)) {
+            when (val result = viewModel.unlockWithPin(enteredCode, attemptEpoch)) {
                 PinResult.Correct -> {
                     isError = false
                     feedbackMessage = "U hap me sukses!"

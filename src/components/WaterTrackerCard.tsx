@@ -5,7 +5,7 @@ import { AppSettings } from '../types';
 interface WaterTrackerCardProps {
   selectedDateStr: string;
   settings: AppSettings;
-  onUpdateWater: (waterKey: string, ml: number) => void;
+  onUpdateWater: (waterKey: string, deltaMl: number) => void;
   phaseName: string;
 }
 
@@ -30,7 +30,7 @@ export const WaterTrackerCard: React.FC<WaterTrackerCardProps> = ({
           <h3 className="font-bold text-base text-[#F3F0FF]">Gjurmuesi i Hidratimit</h3>
         </div>
 
-        <div className="px-3 py-1 rounded-xl bg-[#00D2FF]/15 border border-[#00D2FF]/30 text-[#00D2FF] font-bold text-xs">
+        <div role="status" className="px-3 py-1 rounded-xl bg-[#00D2FF]/15 border border-[#00D2FF]/30 text-[#00D2FF] font-bold text-xs">
           {loggedWater} / {targetWater} ml
         </div>
       </div>
@@ -49,14 +49,14 @@ export const WaterTrackerCard: React.FC<WaterTrackerCardProps> = ({
 
       <div className="flex items-center gap-2">
         <button
-          onClick={() => onUpdateWater(waterKey, loggedWater + 250)}
+          onClick={() => onUpdateWater(waterKey, 250)}
           className="flex-1 py-2 rounded-xl bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#3B82F6] font-bold text-xs transition flex items-center justify-center gap-1 cursor-pointer"
         >
           +250 ml 🥛
         </button>
 
         <button
-          onClick={() => onUpdateWater(waterKey, loggedWater + 500)}
+          onClick={() => onUpdateWater(waterKey, 500)}
           className="flex-1 py-2 rounded-xl bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 text-[#3B82F6] font-bold text-xs transition flex items-center justify-center gap-1 cursor-pointer"
         >
           +500 ml 🥤
@@ -64,9 +64,9 @@ export const WaterTrackerCard: React.FC<WaterTrackerCardProps> = ({
 
         {loggedWater > 0 && (
           <button
-            onClick={() => onUpdateWater(waterKey, Math.max(0, loggedWater - 250))}
+            onClick={() => onUpdateWater(waterKey, -250)}
             className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-rose-400 transition cursor-pointer"
-            title="Hiq"
+            aria-label="Hiq 250 ml"
           >
             <Trash2 className="w-4 h-4" />
           </button>

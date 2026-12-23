@@ -1,29 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Delete, RotateCcw } from 'lucide-react';
-
-import { recordFailedAttempt, verifyPin } from '../utils/pin';
-import { loadPinAttempts, savePinAttempts } from '../utils/storage';
+import { Delete, RotateCcw } from 'lucide-react';
+import { loadPinAttempts, recordWrongPin, savePinAttempts, verifyPin } from '../utils/pin';
 
 interface PinLockScreenProps {
-  pinHash?: string;
-  pinSalt?: string;
+  savedPin: string;
   onUnlockSuccess: () => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
-  pinHash,
-  pinSalt,
+  savedPin,
   onUnlockSuccess
 }) => {
   const [pinDigits, setPinDigits] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
-  const [attempts, setAttempts] = useState(loadPinAttempts);
-  const [now, setNow] = useState(Date.now);
 
-  const secondsLeft = Math.max(0, Math.ceil((attempts.lockedUntil - now) / 1000));
+  const [attempts, setAttempts] = useState(loadPinAttempts());
+  const [now, setNow] = useState(Date.now());
+
+  const secondsLeft = Math.max(0, Math.ceil((attempts.waitUntil - now) / 1000));
   const isWaiting = secondsLeft > 0;
-  // Until the hash is there (a PIN from an older version is still being converted), wait for it.
-  const isReady = Boolean(pinHash && pinSalt);
 
   useEffect(() => {
     if (!isWaiting) return;
@@ -31,44 +26,47 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
     return () => clearInterval(timer);
   }, [isWaiting]);
 
-  const checkPin = async (entered: string) => {
-    if (await verifyPin(entered, { pinHash, pinSalt })) {
-      savePinAttempts({ failed: 0, lockedUntil: 0 });
+  const checkPin = async (pin: string) => {
+    let isCorrect;
+    try {
+      isCorrect = await verifyPin(pin, savedPin);
+    } catch {
+      setPinDigits([]);
+      setErrorMsg('Kodi PIN nuk u kontrollua. Provoni përsëri.');
+      return;
+    }
+
+    const updated = isCorrect ? { failed: 0, waitUntil: 0 } : recordWrongPin(attempts);
+    savePinAttempts(updated);
+    if (isCorrect) {
       onUnlockSuccess();
       return;
     }
-    const updated = recordFailedAttempt(attempts);
-    savePinAttempts(updated);
     setAttempts(updated);
     setNow(Date.now());
+    setPinDigits([]);
     setErrorMsg('Kodi PIN është i pasaktë. Provoni përsëri.');
-    setTimeout(() => setPinDigits([]), 600);
   };
 
-  const handleKeyPress = (digit: string) => {
-    if (!isReady) {
-      setErrorMsg('PIN-i po përgatitet. Provoni përsëri pas pak.');
-      return;
-    }
-    if (isWaiting || pinDigits.length >= 4) return;
+  // Four digits stay on screen while they are checked, and block further input until then
+  const isChecking = pinDigits.length === 4;
+
+  const handleKeyPress = async (digit: string) => {
+    if (isChecking || isWaiting) return;
     const updated = [...pinDigits, digit];
     setPinDigits(updated);
     setErrorMsg('');
-
-    if (updated.length === 4) {
-      checkPin(updated.join('')).catch(() => {
-        setErrorMsg('PIN-i nuk u verifikua dot. Provoni përsëri.');
-        setPinDigits([]);
-      });
-    }
+    if (updated.length === 4) await checkPin(updated.join(''));
   };
 
   const handleDelete = () => {
+    if (isChecking) return;
     setPinDigits(prev => prev.slice(0, -1));
     setErrorMsg('');
   };
 
   const handleClear = () => {
+    if (isChecking) return;
     setPinDigits([]);
     setErrorMsg('');
   };
@@ -81,13 +79,13 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           🌙
         </div>
 
-        <h1 className="font-bold text-2xl mb-1 text-white">Hëna i Mbrojtur</h1>
+        <h1 className="font-bold text-2xl mb-1 text-white">Hëna · Kodi PIN</h1>
         <p className="text-xs text-[#AFA7CD] text-center mb-8">
-          Të dhënat tuaja intime janë të sigurta. Vendosni PIN-in 4-shifror.
+          Vendosni PIN-in 4-shifror për të hapur Hënën në këtë shfletues.
         </p>
 
         {/* 4 PIN Dots */}
-        <div className="flex items-center gap-4 mb-8">
+        <div aria-hidden="true" className="flex items-center gap-4 mb-8">
           {[0, 1, 2, 3].map(idx => {
             const isFilled = idx < pinDigits.length;
             return (
@@ -103,9 +101,13 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           })}
         </div>
 
-        {(isWaiting || errorMsg) && (
-          <p className="text-xs text-rose-400 font-bold mb-6 animate-bounce">
-            {isWaiting ? `Shumë përpjekje të pasakta. Provoni përsëri pas ${secondsLeft} sekondash.` : errorMsg}
+        <p role="status" className="sr-only">Shifra të futura: {pinDigits.length} nga 4.</p>
+        {isWaiting && (
+          <p className="text-xs text-rose-400 font-bold mb-2">Provoni përsëri pas {secondsLeft} sekondash.</p>
+        )}
+        {errorMsg && (
+          <p role="alert" className="text-xs text-rose-400 font-bold mb-6">
+            {errorMsg}
           </p>
         )}
 
@@ -113,6 +115,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
         <div className="grid grid-cols-3 gap-4 w-full max-w-xs">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
             <button
+              type="button"
               key={num}
               onClick={() => handleKeyPress(num)}
               className="w-16 h-16 rounded-2xl glass-card font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
@@ -122,14 +125,16 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           ))}
 
           <button
+            type="button"
             onClick={handleClear}
             className="w-16 h-16 rounded-2xl glass-card font-bold text-xs text-[#AFA7CD] flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
-            title="Pastro"
+            aria-label="Pastro kodin PIN"
           >
-            <RotateCcw className="w-5 h-5" />
+            <RotateCcw aria-hidden="true" className="w-5 h-5" />
           </button>
 
           <button
+            type="button"
             onClick={() => handleKeyPress('0')}
             className="w-16 h-16 rounded-2xl glass-card font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
           >
@@ -137,11 +142,12 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={handleDelete}
             className="w-16 h-16 rounded-2xl glass-card font-bold text-xs text-rose-400 flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
-            title="Fshij"
+            aria-label="Fshij shifrën e fundit"
           >
-            <Delete className="w-5 h-5" />
+            <Delete aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
       </div>
