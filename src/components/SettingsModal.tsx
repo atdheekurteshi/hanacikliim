@@ -1,3 +1,4 @@
+import {PrivacyControls} from './PrivacyControls';
 import React, { useState } from 'react';
 import { X, Lock, Bell, User, Calendar as CalendarIcon, Check, ShieldAlert, Sparkles, EyeOff, Pill } from 'lucide-react';
 import { AppSettings } from '../types';
@@ -5,19 +6,28 @@ import { getTodayISO } from '../utils/cycle';
 
 interface SettingsModalProps {
   settings: AppSettings;
-  onSaveSettings: (newSettings: AppSettings) => void;
+  onSaveSettings: (newSettings: AppSettings, reviewed: AppSettings) => boolean | void;
+  conflict: string | null;
+  onReloadSettings: () => void;
   onClose: () => void;
   onShowToast: (msg: string) => void;
+  onPrivacyDeleted:()=>void;
+  onPrivacyDeletionError:()=>void;
   onReopenOnboarding?: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onSaveSettings,
+  conflict,
+  onReloadSettings,
   onClose,
   onShowToast,
+  onPrivacyDeleted,
+  onPrivacyDeletionError,
   onReopenOnboarding
 }) => {
+  const [reviewedSettings] = useState(settings);
   const [username, setUsername] = useState(settings.username || 'Vajzë');
   const [cycleLength, setCycleLength] = useState(settings.cycleLength || 28);
   const [periodLength, setPeriodLength] = useState(settings.periodLength || 5);
@@ -91,8 +101,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleSave = () => {
-    onSaveSettings({
-      ...settings,
+    const saved = onSaveSettings({
       username: username.trim() || 'Vajzë',
       cycleLength,
       periodLength,
@@ -107,7 +116,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       pillTime,
       discreetNotifications,
       discreetText
-    });
+    }, reviewedSettings);
+    if (saved === false) return;
     onShowToast('Cilësimet u ruajtën me sukses! ✨');
     onClose();
   };
@@ -128,6 +138,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {conflict && (
+          <div className="mb-4 rounded-xl bg-amber-950 p-3 text-sm text-amber-100">
+            <p role="alert">{conflict}</p>
+            <button type="button" className="min-h-[44px] py-2 underline" onClick={onReloadSettings}>
+              Ringarko cilësimet dhe hiq draftin
+            </button>
+          </div>
+        )}
 
         <div className="space-y-6">
           {/* User Profile */}
@@ -375,6 +394,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </button>
           </div>
 
+          <PrivacyControls onDeleted={onPrivacyDeleted} onDeletionError={onPrivacyDeletionError}/>
           {/* Action buttons */}
           <div className="flex gap-3 pt-3">
             <button

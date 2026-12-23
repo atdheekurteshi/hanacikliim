@@ -47,3 +47,19 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.hena-print-report {
+  display: none;
+}
+
+@media print {
+  .hena-with-doctor-report,
+  .hena-doctor-report,
+  .hena-doctor-report::backdrop {
+    display: none;
+  }
+
+  .hena-print-report {
+    display: block;
+  }
+}

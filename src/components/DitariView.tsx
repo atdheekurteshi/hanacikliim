@@ -5,8 +5,8 @@ import { formatToAlbanianDate } from '../utils/cycle';
 
 interface DitariViewProps {
   periodDays: PeriodDay[];
-  onDeleteLog: (dateStr: string) => void;
-  onOpenDoctorReport?: () => void;
+  onDeleteLog: (log: PeriodDay) => void;
+  onOpenDoctorReport?: (opener: HTMLButtonElement) => void;
 }
 
 export const DitariView: React.FC<DitariViewProps> = ({
@@ -58,7 +58,9 @@ export const DitariView: React.FC<DitariViewProps> = ({
         <h1 className="text-xl font-bold text-white">Ditari dhe Statistikat</h1>
         {onOpenDoctorReport && (
           <button
-            onClick={onOpenDoctorReport}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={event => onOpenDoctorReport(event.currentTarget)}
             className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#A88BFF] to-[#FF3366] text-white font-bold text-xs flex items-center gap-1.5 shadow-md hover:opacity-90 transition cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
@@ -119,7 +121,9 @@ export const DitariView: React.FC<DitariViewProps> = ({
                   </span>
 
                   <button
-                    onClick={() => onDeleteLog(log.dateString)}
+                    aria-haspopup="dialog"
+                    onClick={() => onDeleteLog(log)}
+                    aria-label={`Fshij logun: ${formatToAlbanianDate(log.dateString)}`}
                     className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
                     title="Fshij"
                   >
@@ -177,26 +181,27 @@ export const DitariView: React.FC<DitariViewProps> = ({
         <div className="space-y-4">
           {/* Doctor Report Quick Banner */}
           {onOpenDoctorReport && (
-            <div
-              onClick={onOpenDoctorReport}
-              className="w-full glass-card rounded-3xl p-4 border border-[#A88BFF]/40 bg-gradient-to-r from-[#A88BFF]/20 via-[#FF3366]/15 to-transparent shadow-xl flex items-center justify-between cursor-pointer group hover:border-[#A88BFF] transition-all"
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={event => onOpenDoctorReport(event.currentTarget)}
+              className="w-full glass-card rounded-3xl p-4 border border-[#A88BFF]/40 bg-gradient-to-r from-[#A88BFF]/20 via-[#FF3366]/15 to-transparent shadow-xl flex items-center justify-between text-left cursor-pointer group hover:border-[#A88BFF] transition-all"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#A88BFF] to-[#FF3366] flex items-center justify-center text-white shadow-md">
-                  <FileText className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-xs text-white">Gjenero Raportin Mjekësor (PDF)</h4>
-                  <p className="text-[11px] text-[#AFA7CD] mt-0.5">
+              <span className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#A88BFF] to-[#FF3366] flex items-center justify-center text-white shadow-md">
+                  <FileText aria-hidden="true" className="w-5 h-5" />
+                </span>
+                <span>
+                  <span className="block font-extrabold text-xs text-white">Gjenero Raportin Mjekësor (PDF)</span>
+                  <span className="block text-[11px] text-[#AFA7CD] mt-0.5">
                     Gati për t’ia treguar mjekut apo ginekologut tuaj
-                  </p>
-                </div>
-              </div>
-
-              <span className="text-xs font-bold text-[#A88BFF] group-hover:translate-x-1 transition-transform">
+                  </span>
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-xs font-bold text-[#A88BFF] group-hover:translate-x-1 transition-transform">
                 Krijo →
               </span>
-            </div>
+            </button>
           )}
 
           {/* Summary Metric Cards */}

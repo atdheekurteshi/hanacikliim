@@ -1,3 +1,4 @@
+import {aiPrivacyMiddleware} from './server/aiPrivacy';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -7,6 +8,7 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  app.use('/api/ai',...aiPrivacyMiddleware(()=>process.env));
   // Middleware
   app.use(express.json({ limit: '10mb' }));
 
@@ -19,12 +21,15 @@ async function startServer() {
     return new GoogleGenAI({
       apiKey,
       httpOptions: {
+        retryOptions:{attempts:1},
         headers: {
           'User-Agent': 'aistudio-build'
         }
       }
     });
   };
+
+  async function generateOnce(ai:GoogleGenAI,params:any){const response=await ai.models.generateContent({...params,config:{...params.config,maxOutputTokens:4096}});const reason=response.candidates?.[0]?.finishReason;if(reason&&reason!=='STOP')throw Error('Incomplete response');return response;}
 
   // 1. AI Chat Endpoint (Supports text & optional image input, context-aware)
   app.post('/api/ai/chat', async (req, res) => {
@@ -92,7 +97,7 @@ UDHËZIME TË RËNDËSISHME:
         });
       }
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.6-flash',
         contents,
         config: {
@@ -103,7 +108,7 @@ UDHËZIME TË RËNDËSISHME:
 
       res.json({ text: response.text });
     } catch (err: any) {
-      console.error('Error in /api/ai/chat:', err);
+      console.error('Error in /api/ai/chat:');
       res.status(500).json({ error: err.message || 'Gabim gjatë procesimit të pyetjes suaj.' });
     }
   });
@@ -130,7 +135,7 @@ Krijo një përgjigje JSON me këtë strukturë presize:
   "affirmation": "Një afirmacion i bukur ditor"
 }`;
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.6-flash',
         contents: prompt,
         config: {
@@ -152,7 +157,7 @@ Krijo një përgjigje JSON me këtë strukturë presize:
       const parsed = JSON.parse(response.text || '{}');
       res.json(parsed);
     } catch (err: any) {
-      console.error('Error in /api/ai/daily-insight:', err);
+      console.error('Error in /api/ai/daily-insight:');
       res.status(500).json({ error: err.message || 'Nuk u mundësua gjenerimi i insight ditor.' });
     }
   });
@@ -188,7 +193,7 @@ Krijo një përgjigje JSON:
   ]
 }`;
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.6-flash',
         contents: prompt,
         config: {
@@ -232,7 +237,7 @@ Krijo një përgjigje JSON:
       const parsed = JSON.parse(response.text || '{}');
       res.json(parsed);
     } catch (err: any) {
-      console.error('Error in /api/ai/recommendations:', err);
+      console.error('Error in /api/ai/recommendations:');
       res.status(500).json({ error: err.message || 'Gabim gjatë marrjes së rekomandimeve.' });
     }
   });
@@ -245,7 +250,7 @@ Krijo një përgjigje JSON:
 
       const speechText = text || 'Përshëndetje e dashur! Dita yt le të jetë e mbushur me qetësi, dashuri dhe energji pozitive.';
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.1-flash-tts-preview',
         contents: [{ parts: [{ text: speechText }] }],
         config: {
@@ -265,7 +270,7 @@ Krijo një përgjigje JSON:
 
       res.json({ audioBase64 });
     } catch (err: any) {
-      console.error('Error in /api/ai/tts:', err);
+      console.error('Error in /api/ai/tts:');
       res.status(500).json({ error: err.message || 'Gjenerimi i audios dështoi.' });
     }
   });
@@ -278,7 +283,7 @@ Krijo një përgjigje JSON:
 
       const imagePrompt = `A serene, ethereal, fine art illustration representing womanhood, the moon phase "${phaseName || 'Luminous Moon'}", floral elegance, soft pastel gradient aesthetic, artistic glowing moonlight, high quality, peaceful mood: ${moodPrompt || 'harmony and self care'}. No words or text.`;
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.1-flash-lite-image',
         contents: {
           parts: [{ text: imagePrompt }]
@@ -306,7 +311,7 @@ Krijo një përgjigje JSON:
 
       res.json({ imageUrl });
     } catch (err: any) {
-      console.error('Error in /api/ai/generate-art:', err);
+      console.error('Error in /api/ai/generate-art:');
       res.status(500).json({ error: err.message || 'Krijimi i artit dështoi.' });
     }
   });
@@ -335,7 +340,7 @@ Krijo përgjigje JSON:
   "medicalAlert": "Nëse është e nevojshme ose bosh"
 }`;
 
-      const response = await ai.models.generateContent({
+      const response = await generateOnce(ai,{
         model: 'gemini-3.6-flash',
         contents: prompt,
         config: {
@@ -356,7 +361,7 @@ Krijo përgjigje JSON:
       const parsed = JSON.parse(response.text || '{}');
       res.json(parsed);
     } catch (err: any) {
-      console.error('Error in /api/ai/analyze-symptoms:', err);
+      console.error('Error in /api/ai/analyze-symptoms:');
       res.status(500).json({ error: err.message || 'Analiza e simptomave dështoi.' });
     }
   });
