@@ -7,6 +7,7 @@ import {
   loadCyclePeriods,
   loadPeriodDays,
   loadSettings,
+  migratePlainTextPin,
   saveCyclePeriod,
   savePeriodDay,
   saveSettings
@@ -43,8 +44,11 @@ export function App() {
     const loadedSettings = loadSettings();
     setSettings(loadedSettings);
 
-    if (loadedSettings.isPinEnabled && loadedSettings.pinCode) {
+    if (loadedSettings.isPinEnabled && (loadedSettings.pinHash || loadedSettings.pinCode)) {
       setIsLocked(true);
+    }
+    if (loadedSettings.pinCode !== undefined) {
+      migratePlainTextPin().then(setSettings).catch(e => console.error('Failed to secure the PIN:', e));
     }
 
     if (!loadedSettings.isOnboardingCompleted) {
@@ -127,7 +131,8 @@ export function App() {
   if (isLocked) {
     return (
       <PinLockScreen
-        correctPin={settings.pinCode}
+        pinHash={settings.pinHash}
+        pinSalt={settings.pinSalt}
         onUnlockSuccess={() => setIsLocked(false)}
       />
     );

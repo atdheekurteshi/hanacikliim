@@ -1,32 +1,65 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, Delete, RotateCcw } from 'lucide-react';
 
+import { recordFailedAttempt, verifyPin } from '../utils/pin';
+import { loadPinAttempts, savePinAttempts } from '../utils/storage';
+
 interface PinLockScreenProps {
-  correctPin: string;
+  pinHash?: string;
+  pinSalt?: string;
   onUnlockSuccess: () => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
-  correctPin,
+  pinHash,
+  pinSalt,
   onUnlockSuccess
 }) => {
   const [pinDigits, setPinDigits] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [attempts, setAttempts] = useState(loadPinAttempts);
+  const [now, setNow] = useState(Date.now);
+
+  const secondsLeft = Math.max(0, Math.ceil((attempts.lockedUntil - now) / 1000));
+  const isWaiting = secondsLeft > 0;
+  // Until the hash is there (a PIN from an older version is still being converted), wait for it.
+  const isReady = Boolean(pinHash && pinSalt);
+
+  useEffect(() => {
+    if (!isWaiting) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [isWaiting]);
+
+  const checkPin = async (entered: string) => {
+    if (await verifyPin(entered, { pinHash, pinSalt })) {
+      savePinAttempts({ failed: 0, lockedUntil: 0 });
+      onUnlockSuccess();
+      return;
+    }
+    const updated = recordFailedAttempt(attempts);
+    savePinAttempts(updated);
+    setAttempts(updated);
+    setNow(Date.now());
+    setErrorMsg('Kodi PIN është i pasaktë. Provoni përsëri.');
+    setTimeout(() => setPinDigits([]), 600);
+  };
 
   const handleKeyPress = (digit: string) => {
-    if (pinDigits.length >= 4) return;
+    if (!isReady) {
+      setErrorMsg('PIN-i po përgatitet. Provoni përsëri pas pak.');
+      return;
+    }
+    if (isWaiting || pinDigits.length >= 4) return;
     const updated = [...pinDigits, digit];
     setPinDigits(updated);
     setErrorMsg('');
 
     if (updated.length === 4) {
-      const entered = updated.join('');
-      if (entered === correctPin) {
-        onUnlockSuccess();
-      } else {
-        setErrorMsg('Kodi PIN është i pasaktë. Provoni përsëri.');
-        setTimeout(() => setPinDigits([]), 600);
-      }
+      checkPin(updated.join('')).catch(() => {
+        setErrorMsg('PIN-i nuk u verifikua dot. Provoni përsëri.');
+        setPinDigits([]);
+      });
     }
   };
 
@@ -70,9 +103,9 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           })}
         </div>
 
-        {errorMsg && (
+        {(isWaiting || errorMsg) && (
           <p className="text-xs text-rose-400 font-bold mb-6 animate-bounce">
-            {errorMsg}
+            {isWaiting ? `Shumë përpjekje të pasakta. Provoni përsëri pas ${secondsLeft} sekondash.` : errorMsg}
           </p>
         )}
 

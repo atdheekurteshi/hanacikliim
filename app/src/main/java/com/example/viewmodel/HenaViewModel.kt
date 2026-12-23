@@ -8,11 +8,14 @@ import com.example.data.DatabaseProvider
 import com.example.data.PeriodDay
 import com.example.data.CyclePeriod
 import com.example.data.PeriodRepository
+import com.example.data.PinResult
+import com.example.data.PinStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -62,15 +65,13 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
     // PIN State Management
-    val isPinEnabled: StateFlow<Boolean> = repository.allSettings
-        .combine(MutableStateFlow(false)) { list, _ ->
-            list.firstOrNull { it.key == "pin_enabled" }?.value == "true"
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    private val pinStore = PinStore(repository)
 
-    val pinCode: StateFlow<String> = repository.allSettings
-        .combine(MutableStateFlow("")) { list, _ ->
-            list.firstOrNull { it.key == "pin_code" }?.value ?: ""
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    // null until the settings are read, so that the diary is never shown before the lock is known
+    val isPinEnabled: StateFlow<Boolean?> = repository.allSettings
+        .map<_, Boolean?> { list ->
+            list.firstOrNull { it.key == PinStore.KEY_ENABLED }?.value == "true"
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private val _isUnlocked = MutableStateFlow(false)
     val isUnlocked: StateFlow<Boolean> = _isUnlocked.asStateFlow()
@@ -103,6 +104,8 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     init {
+        viewModelScope.launch { pinStore.migratePlainTextPin() }
+
         // Pre-populate some settings if empty
         viewModelScope.launch {
             if (repository.getSetting("username") == null) {
@@ -235,12 +238,10 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         }
     }
 
-    fun unlockWithPin(enteredPin: String): Boolean {
-        if (enteredPin == pinCode.value) {
-            _isUnlocked.value = true
-            return true
-        }
-        return false
+    suspend fun unlockWithPin(enteredPin: String): PinResult {
+        val result = pinStore.check(enteredPin)
+        if (result == PinResult.Correct) _isUnlocked.value = true
+        return result
     }
 
     fun lockApp() {
@@ -249,18 +250,20 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
     fun savePin(pin: String) {
         viewModelScope.launch {
-            repository.insertSetting("pin_code", pin)
-            repository.insertSetting("pin_enabled", "true")
+            // Unlock first: saving turns the lock on, and the user is already inside the app
             _isUnlocked.value = true
+            pinStore.save(pin)
         }
     }
 
-    fun disablePin() {
-        viewModelScope.launch {
-            repository.insertSetting("pin_enabled", "false")
-            repository.insertSetting("pin_code", "")
+    /** Turns the lock off if [enteredPin] is the current PIN. */
+    suspend fun disablePin(enteredPin: String): PinResult {
+        val result = pinStore.check(enteredPin)
+        if (result == PinResult.Correct) {
+            pinStore.disable()
             _isUnlocked.value = false
         }
+        return result
     }
 
     fun togglePeriodStartToday() {

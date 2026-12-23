@@ -59,6 +59,9 @@ interface PeriodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSetting(setting: AppSetting)
 
+    @Query("DELETE FROM app_settings WHERE `key` = :key")
+    suspend fun deleteSetting(key: String)
+
     @Query("SELECT * FROM cycle_periods ORDER BY startDateString DESC")
     fun getAllCyclePeriodsFlow(): Flow<List<CyclePeriod>>
 
@@ -69,7 +72,7 @@ interface PeriodDao {
     suspend fun deleteCyclePeriod(id: Int)
 }
 
-@Database(entities = [PeriodDay::class, AppSetting::class, CyclePeriod::class], version = 2, exportSchema = false)
+@Database(entities = [PeriodDay::class, AppSetting::class, CyclePeriod::class], version = 2, exportSchema = true)
 abstract class HenaDatabase : RoomDatabase() {
     abstract fun periodDao(): PeriodDao
 }
@@ -97,6 +100,10 @@ class PeriodRepository(private val periodDao: PeriodDao) {
 
     suspend fun insertSetting(key: String, value: String) {
         periodDao.insertSetting(AppSetting(key, value))
+    }
+
+    suspend fun deleteSetting(key: String) {
+        periodDao.deleteSetting(key)
     }
 
     suspend fun insertCyclePeriod(cyclePeriod: CyclePeriod) {

@@ -58,6 +58,9 @@ android {
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
+// Room writes the database schema of each version here, so that migrations can be written and tested.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.
 secrets {

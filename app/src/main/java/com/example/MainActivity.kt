@@ -62,8 +62,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.PeriodDay
 import com.example.data.CyclePeriod
+import com.example.data.PinResult
 import com.example.ui.theme.*
 import com.example.viewmodel.HenaViewModel
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -134,7 +136,9 @@ fun HenaApp() {
     var currentTab by remember { mutableStateOf(HenaTab.SOT) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
-    if (isPinEnabled && !isUnlocked) {
+    if (isPinEnabled == null) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    } else if (isPinEnabled == true && !isUnlocked) {
         PinLockScreen(viewModel = viewModel)
     } else {
         Scaffold(
@@ -3224,7 +3228,6 @@ fun SettingsDialog(
     val lastPeriodStartStr by viewModel.lastPeriodStart.collectAsStateWithLifecycle()
 
     val isPinEnabled by viewModel.isPinEnabled.collectAsStateWithLifecycle()
-    val pinCode by viewModel.pinCode.collectAsStateWithLifecycle()
 
     val remindPeriod by viewModel.remindPeriod.collectAsStateWithLifecycle()
     val remindFertile by viewModel.remindFertile.collectAsStateWithLifecycle()
@@ -3243,6 +3246,7 @@ fun SettingsDialog(
     var tempPinInput by remember { mutableStateOf("") }
     var tempPinConfirmInput by remember { mutableStateOf("") }
     var existingPinVerifyInput by remember { mutableStateOf("") }
+    val pinScope = rememberCoroutineScope()
     var pinErrorText by remember { mutableStateOf("") }
     var pinSuccessText by remember { mutableStateOf("") }
 
@@ -3477,7 +3481,7 @@ fun SettingsDialog(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        if (isPinEnabled) {
+                        if (isPinEnabled == true) {
                             // PIN is Active status
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -3718,13 +3722,16 @@ fun SettingsDialog(
                                     )
                                     Button(
                                         onClick = {
-                                            if (existingPinVerifyInput == pinCode) {
-                                                viewModel.disablePin()
-                                                pinSuccessText = "Mbrojtja me PIN u çaktivizua! 🔓"
-                                                isPinSetupVisible = false
-                                                pinErrorText = ""
-                                            } else {
-                                                pinErrorText = "Kodi i pasaktë. Provoni përsëri."
+                                            pinScope.launch {
+                                                when (val result = viewModel.disablePin(existingPinVerifyInput)) {
+                                                    PinResult.Correct -> {
+                                                        pinSuccessText = "Mbrojtja me PIN u çaktivizua! 🔓"
+                                                        isPinSetupVisible = false
+                                                        pinErrorText = ""
+                                                    }
+                                                    PinResult.Wrong -> pinErrorText = "Kodi i pasaktë. Provoni përsëri."
+                                                    is PinResult.Wait -> pinErrorText = pinWaitMessage(result.seconds)
+                                                }
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -4013,6 +4020,9 @@ fun SettingsDialog(
     }
 }
 
+private fun pinWaitMessage(seconds: Long) =
+    "Shumë përpjekje të pasakta. Provoni përsëri pas $seconds sekondash."
+
 @Composable
 fun PinLockScreen(viewModel: HenaViewModel) {
     var enteredCode by remember { mutableStateOf("") }
@@ -4022,14 +4032,21 @@ fun PinLockScreen(viewModel: HenaViewModel) {
     LaunchedEffect(enteredCode) {
         if (enteredCode.length == 4) {
             kotlinx.coroutines.delay(150)
-            val success = viewModel.unlockWithPin(enteredCode)
-            if (!success) {
-                isError = true
-                feedbackMessage = "Kodi PIN është i pasaktë. Provoni përsëri."
-                enteredCode = ""
-            } else {
-                isError = false
-                feedbackMessage = "U hap me sukses!"
+            when (val result = viewModel.unlockWithPin(enteredCode)) {
+                PinResult.Correct -> {
+                    isError = false
+                    feedbackMessage = "U hap me sukses!"
+                }
+                PinResult.Wrong -> {
+                    isError = true
+                    feedbackMessage = "Kodi PIN është i pasaktë. Provoni përsëri."
+                    enteredCode = ""
+                }
+                is PinResult.Wait -> {
+                    isError = true
+                    feedbackMessage = pinWaitMessage(result.seconds)
+                    enteredCode = ""
+                }
             }
         }
     }

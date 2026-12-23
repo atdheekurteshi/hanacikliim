@@ -28,6 +28,7 @@ import {
   PeriodDay
 } from '../types';
 import { getCycleState, getTodayISO } from '../utils/cycle';
+import { postToAi } from '../utils/aiClient';
 
 interface HenaAiViewProps {
   settings: AppSettings;
@@ -122,15 +123,11 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
     setChatLoading(true);
 
     try {
-      const response = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [...messages, userMsg].map(m => ({ role: m.role, text: m.text })),
-          userContext,
-          imageBase64: currentAttached?.base64,
-          imageMime: currentAttached?.mime
-        })
+      const response = await postToAi('chat', {
+        messages: [...messages, userMsg].map(m => ({ role: m.role, text: m.text })),
+        userContext,
+        imageBase64: currentAttached?.base64,
+        imageMime: currentAttached?.mime
       });
 
       const data = await response.json();
@@ -163,11 +160,7 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const handlePlayTTS = async (messageId: string, textToSpeech: string) => {
     try {
       setTtsLoadingId(messageId);
-      const res = await fetch('/api/ai/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: textToSpeech })
-      });
+      const res = await postToAi('tts', { text: textToSpeech });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Dështoi gjenerimi i zërit.');
 
@@ -190,11 +183,7 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const fetchDailyInsight = async () => {
     setInsightLoading(true);
     try {
-      const res = await fetch('/api/ai/daily-insight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userContext })
-      });
+      const res = await postToAi('daily-insight', { userContext });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setInsight(data);
@@ -218,13 +207,9 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const fetchRecommendations = async () => {
     setRecLoading(true);
     try {
-      const res = await fetch('/api/ai/recommendations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phaseName: cycleState.phaseName,
-          cycleDay: cycleState.cycleDay
-        })
+      const res = await postToAi('recommendations', {
+        phaseName: cycleState.phaseName,
+        cycleDay: cycleState.cycleDay
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -249,13 +234,9 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const handleGenerateArt = async () => {
     setArtLoading(true);
     try {
-      const res = await fetch('/api/ai/generate-art', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phaseName: cycleState.phaseName,
-          moodPrompt: todayLog?.mood || 'harmony and grace'
-        })
+      const res = await postToAi('generate-art', {
+        phaseName: cycleState.phaseName,
+        moodPrompt: todayLog?.mood || 'harmony and grace'
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -274,11 +255,7 @@ export const HenaAiView: React.FC<HenaAiViewProps> = ({
   const handleAnalyzeSymptoms = async () => {
     setAnalysisLoading(true);
     try {
-      const res = await fetch('/api/ai/analyze-symptoms', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ periodDaysLogs: periodDays })
-      });
+      const res = await postToAi('analyze-symptoms', { periodDaysLogs: periodDays });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setAnalysis(data);

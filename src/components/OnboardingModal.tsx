@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
+import { createPinCredential } from '../utils/pin';
 
 interface OnboardingModalProps {
   settings: AppSettings;
@@ -49,6 +50,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   // Security & Reminders
   const [enablePin, setEnablePin] = useState<boolean>(false);
   const [pinCode, setPinCode] = useState<string>('');
+  const [pinError, setPinError] = useState<string>('');
   const [discreetNotifications, setDiscreetNotifications] = useState<boolean>(true);
   const [discreetText, setDiscreetText] = useState<string>('Pakoja juaj po arrin! 📦');
 
@@ -69,7 +71,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     );
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
+    let pinSettings: Partial<AppSettings> = { isPinEnabled: false };
+    if (enablePin) {
+      if (pinCode.length !== 4) {
+        setPinError('Kodi PIN duhet të ketë saktësisht 4 shifra.');
+        return;
+      }
+      try {
+        pinSettings = { isPinEnabled: true, ...(await createPinCredential(pinCode)) };
+      } catch {
+        setPinError('PIN-i nuk u ruajt. Provoni përsëri ose vazhdoni pa PIN.');
+        return;
+      }
+    }
+
     onCompleteOnboarding({
       username: username.trim() || 'Vajzë',
       appGoal,
@@ -77,8 +93,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       periodLength,
       lastPeriodStart: knowsLastPeriod ? lastPeriodStart : getTodayISO(),
       baselineSymptoms: selectedBaselineSymptoms,
-      isPinEnabled: enablePin && pinCode.length === 4,
-      pinCode: enablePin ? pinCode : '',
+      ...pinSettings,
       discreetNotifications,
       discreetText,
       isOnboardingCompleted: true
@@ -359,7 +374,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     <input
                       type="checkbox"
                       checked={enablePin}
-                      onChange={e => setEnablePin(e.target.checked)}
+                      onChange={e => {
+                        setEnablePin(e.target.checked);
+                        setPinError('');
+                      }}
                       className="w-4 h-4 accent-[#A88BFF] cursor-pointer"
                     />
                   </div>
@@ -369,11 +387,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       type="password"
                       maxLength={4}
                       value={pinCode}
-                      onChange={e => setPinCode(e.target.value.replace(/\D/g, ''))}
+                      onChange={e => {
+                        setPinCode(e.target.value.replace(/\D/g, ''));
+                        setPinError('');
+                      }}
                       placeholder="****"
                       className="w-full px-3 py-2 rounded-xl bg-white/10 border border-[#A88BFF]/40 text-center font-bold text-lg text-white tracking-widest focus:outline-none"
                     />
                   )}
+                  {pinError && <p className="text-[11px] text-rose-400 font-bold">{pinError}</p>}
                 </div>
 
                 {/* Discreet Mode */}

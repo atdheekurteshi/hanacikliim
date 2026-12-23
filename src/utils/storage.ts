@@ -1,10 +1,13 @@
 import { AppSettings, CyclePeriod, PeriodDay } from '../types';
 import { getTodayISO, parseISODate, formatISODate } from './cycle';
+import { createPinCredential } from './pin';
+import type { PinAttempts } from './pin';
 
 const STORAGE_KEYS = {
   PERIOD_DAYS: 'hena_period_days',
   CYCLE_PERIODS: 'hena_cycle_periods',
-  SETTINGS: 'hena_settings'
+  SETTINGS: 'hena_settings',
+  PIN_ATTEMPTS: 'hena_pin_attempts'
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -17,7 +20,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     return formatISODate(d);
   })(),
   isPinEnabled: false,
-  pinCode: '',
   remindPeriod: true,
   remindFertile: true,
   remindDaily: true,
@@ -41,6 +43,36 @@ export function saveSettings(settings: AppSettings): void {
   } catch (e) {
     console.error('Failed to save settings:', e);
   }
+}
+
+/**
+ * Earlier versions saved the PIN as plain text in `pinCode`. Replaces it with a hash,
+ * keeping the same PIN. Returns the settings to use from now on.
+ */
+export async function migratePlainTextPin(): Promise<AppSettings> {
+  const { pinCode, ...settings } = loadSettings();
+  if (pinCode === undefined) return settings as AppSettings;
+
+  const migrated = { ...settings } as AppSettings;
+  if (migrated.isPinEnabled && pinCode && !migrated.pinHash) {
+    Object.assign(migrated, await createPinCredential(pinCode));
+  }
+  saveSettings(migrated);
+  return migrated;
+}
+
+export function loadPinAttempts(): PinAttempts {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PIN_ATTEMPTS);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // Fall through to a clean start
+  }
+  return { failed: 0, lockedUntil: 0 };
+}
+
+export function savePinAttempts(attempts: PinAttempts): void {
+  localStorage.setItem(STORAGE_KEYS.PIN_ATTEMPTS, JSON.stringify(attempts));
 }
 
 export function loadPeriodDays(): PeriodDay[] {
