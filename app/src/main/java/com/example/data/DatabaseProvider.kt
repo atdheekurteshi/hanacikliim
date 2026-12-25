@@ -17,6 +17,7 @@ object DatabaseProvider {
                 // Preserve the database if an upgrade path is missing. A verified
                 // migration is required before release; never erase health data
                 // to make an incompatible schema open successfully.
+                // The schema of every released version is kept in app/schemas.
                 .build()
             INSTANCE = instance
             instance

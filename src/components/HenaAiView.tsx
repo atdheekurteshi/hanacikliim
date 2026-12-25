@@ -1,4 +1,5 @@
 import {createPrivateAiRequester} from '../utils/aiPrivacy';
+import {fetchWithAiSession} from '../utils/aiSession';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
@@ -45,7 +46,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
 
   const [consent,setConsent]=useState(false),[aiError,setAiError]=useState('');
   const busy=useRef(false),requestEpoch=useRef(0);
-  const requestAi=useRef(createPrivateAiRequester(fetch)).current;
+  const requestAi=useRef(createPrivateAiRequester(fetchWithAiSession)).current;
   useEffect(()=>()=>{requestEpoch.current++;requestAi.cancelPending();},[requestAi]);
   // Context calculations
   const cycleState = getCycleState(selectedDateStr, settings);

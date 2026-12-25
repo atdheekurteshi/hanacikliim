@@ -11,7 +11,7 @@ const {outputFiles} = await build({
   write: false,
 });
 
-function keypad() {
+function keypad(savedPin = '2468') {
   const slots = [];
   const timers = [];
   const module = {exports:{}};
@@ -19,6 +19,7 @@ function keypad() {
   let root;
   let unlocks = 0;
   const react = {
+    useEffect() {},
     createElement(type, props, ...children) {
       return {type, props:{...props, children:children.flat(Infinity)}};
     },
@@ -35,7 +36,7 @@ function keypad() {
   const nodes = n => !n || typeof n !== 'object' ? [] : [n, ...(n.props.children ?? []).flatMap(nodes)];
   const render = () => {
     position = 0;
-    root = module.exports.PinLockScreen({correctPin:'2468', onUnlockSuccess:() => unlocks++});
+    root = module.exports.PinLockScreen({savedPin, onUnlockSuccess:() => unlocks++});
   };
   const control = name => {
     const button = nodes(root).find(n => n.type === 'button' &&
@@ -43,34 +44,41 @@ function keypad() {
     assert.ok(button, name);
     return button;
   };
-  const press = name => { control(name).props.onClick(); render(); };
+  const press = async name => { await control(name).props.onClick(); render(); };
   const role = name => nodes(root).find(n => n.props.role === name);
   render();
   return {press, control, role, timers, get unlocks() {return unlocks;}};
 }
 
-test('wrong PIN announces a retry and accepts the next attempt without a delayed reset', () => {
+test('wrong PIN announces a retry and accepts the next attempt without a delayed reset', async () => {
   const h = keypad();
-  for (const digit of '1111') h.press(digit);
+  for (const digit of '1111') await h.press(digit);
   assert.equal(h.unlocks, 0);
   assert.equal(h.timers.length, 0);
   assert.match(h.role('alert').props.children.join(''), /Kodi PIN është i pasaktë/);
-  h.press('2');
+  await h.press('2');
   assert.equal(h.role('alert'), undefined);
-  for (const digit of '468') h.press(digit);
+  for (const digit of '468') await h.press(digit);
   assert.equal(h.unlocks, 1);
 });
 
-test('named clear and backspace controls preserve immediate correction by keypad', () => {
+test('named clear and backspace controls preserve immediate correction by keypad', async () => {
   const h = keypad();
   const clear = 'Pastro kodin PIN';
   const backspace = 'Fshij shifrën e fundit';
   for (const name of [clear, backspace]) assert.equal(h.control(name).props.type, 'button');
-  h.press('5');
-  h.press(clear);
-  h.press('2');
-  h.press('7');
-  h.press(backspace);
-  for (const digit of '468') h.press(digit);
+  await h.press('5');
+  await h.press(clear);
+  await h.press('2');
+  await h.press('7');
+  await h.press(backspace);
+  for (const digit of '468') await h.press(digit);
   assert.equal(h.unlocks, 1);
+});
+
+test('the fifth wrong PIN in a row makes even the right PIN wait', async () => {
+  const h = keypad();
+  for (let i = 0; i < 5; i++) for (const digit of '1111') await h.press(digit);
+  for (const digit of '2468') await h.press(digit);
+  assert.equal(h.unlocks, 0);
 });

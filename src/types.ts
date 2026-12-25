@@ -23,7 +23,7 @@ export interface AppSettings {
   periodLength: number;
   lastPeriodStart: string; // "YYYY-MM-DD"
   isPinEnabled: boolean;
-  pinCode: string;
+  pinCode: string; // a hash, see utils/pin.ts
   remindPeriod: boolean;
   remindFertile: boolean;
   remindDaily: boolean;

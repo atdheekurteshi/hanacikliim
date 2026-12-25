@@ -1,42 +1,72 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Delete, RotateCcw } from 'lucide-react';
+import { loadPinAttempts, recordWrongPin, savePinAttempts, verifyPin } from '../utils/pin';
 
 interface PinLockScreenProps {
-  correctPin: string;
+  savedPin: string;
   onUnlockSuccess: () => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
-  correctPin,
+  savedPin,
   onUnlockSuccess
 }) => {
   const [pinDigits, setPinDigits] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleKeyPress = (digit: string) => {
-    if (pinDigits.length >= 4) return;
-    const updated = [...pinDigits, digit];
-    if (updated.length < 4) {
-      setPinDigits(updated);
-      setErrorMsg('');
+  const [attempts, setAttempts] = useState(loadPinAttempts());
+  const [now, setNow] = useState(Date.now());
+
+  const secondsLeft = Math.max(0, Math.ceil((attempts.waitUntil - now) / 1000));
+  const isWaiting = secondsLeft > 0;
+
+  useEffect(() => {
+    if (!isWaiting) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [isWaiting]);
+
+  const checkPin = async (pin: string) => {
+    let isCorrect;
+    try {
+      isCorrect = await verifyPin(pin, savedPin);
+    } catch {
+      setPinDigits([]);
+      setErrorMsg('Kodi PIN nuk u kontrollua. Provoni përsëri.');
       return;
     }
 
-    if (updated.join('') === correctPin) {
+    const updated = isCorrect ? { failed: 0, waitUntil: 0 } : recordWrongPin(attempts);
+    savePinAttempts(updated);
+    if (isCorrect) {
       onUnlockSuccess();
       return;
     }
-
+    setAttempts(updated);
+    setNow(Date.now());
     setPinDigits([]);
     setErrorMsg('Kodi PIN është i pasaktë. Provoni përsëri.');
   };
 
+  // Four digits stay on screen while they are checked, and block further input until then
+  const isChecking = pinDigits.length === 4;
+
+  const handleKeyPress = async (digit: string) => {
+    if (isChecking || isWaiting) return;
+    const updated = [...pinDigits, digit];
+    setPinDigits(updated);
+    setErrorMsg('');
+    if (updated.length === 4) await checkPin(updated.join(''));
+  };
+
   const handleDelete = () => {
+    if (isChecking) return;
     setPinDigits(prev => prev.slice(0, -1));
     setErrorMsg('');
   };
 
   const handleClear = () => {
+    if (isChecking) return;
     setPinDigits([]);
     setErrorMsg('');
   };
@@ -72,6 +102,9 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
         </div>
 
         <p role="status" className="sr-only">Shifra të futura: {pinDigits.length} nga 4.</p>
+        {isWaiting && (
+          <p className="text-xs text-rose-400 font-bold mb-2">Provoni përsëri pas {secondsLeft} sekondash.</p>
+        )}
         {errorMsg && (
           <p role="alert" className="text-xs text-rose-400 font-bold mb-6">
             {errorMsg}

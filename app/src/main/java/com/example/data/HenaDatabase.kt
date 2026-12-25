@@ -61,6 +61,10 @@ abstract class PeriodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertSetting(setting: AppSetting)
 
+    /** Saves all of the settings or none of them. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertSettings(settings: List<AppSetting>)
+
     @Query("SELECT * FROM cycle_periods ORDER BY startDateString DESC")
     abstract fun getAllCyclePeriodsFlow(): Flow<List<CyclePeriod>>
 
@@ -128,7 +132,7 @@ abstract class PeriodDao {
 
 }
 
-@Database(entities = [PeriodDay::class, AppSetting::class, CyclePeriod::class], version = 2, exportSchema = false)
+@Database(entities = [PeriodDay::class, AppSetting::class, CyclePeriod::class], version = 2, exportSchema = true)
 abstract class HenaDatabase : RoomDatabase() {
     abstract fun periodDao(): PeriodDao
 }
@@ -163,6 +167,10 @@ class PeriodRepository(private val periodDao: PeriodDao) {
 
     suspend fun insertSetting(key: String, value: String) {
         periodDao.insertSetting(AppSetting(key, value))
+    }
+
+    suspend fun insertSettings(values: Map<String, String>) {
+        periodDao.insertSettings(values.map { (key, value) -> AppSetting(key, value) })
     }
 
     suspend fun insertCyclePeriod(cyclePeriod: CyclePeriod) {

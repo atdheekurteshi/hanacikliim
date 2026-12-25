@@ -2,7 +2,7 @@ import {assertDailyBaseline} from './dailyEntry';
 import { AppSettings, CyclePeriod, PeriodDay } from '../types';
 import { parseISODate, formatISODate } from './cycle';
 export const DELETION_KEY='hena_deletion_v1';
-export const STORAGE_KEYS = { PERIOD_DAYS: 'hena_period_days', CYCLE_PERIODS: 'hena_cycle_periods', SETTINGS: 'hena_settings', TRACKING: 'hena_tracking_v1' };
+export const STORAGE_KEYS = { PERIOD_DAYS: 'hena_period_days', CYCLE_PERIODS: 'hena_cycle_periods', SETTINGS: 'hena_settings', TRACKING: 'hena_tracking_v1', PIN_ATTEMPTS: 'hena_pin_attempts', AI_SESSION: 'hena_ai_session' };
 export const DEFAULT_SETTINGS: AppSettings = {
   username: 'Vajzë', cycleLength: 28, periodLength: 5,
   lastPeriodStart: (() => { const d = new Date(); d.setDate(d.getDate() - 10); return formatISODate(d); })(),
@@ -16,7 +16,9 @@ function validateSettings(raw: unknown): AppSettings {
   requireValue(string(s.username, 80) && s.username.trim().length > 0 && Number.isInteger(s.cycleLength) && s.cycleLength >= 18 && s.cycleLength <= 45 && Number.isInteger(s.periodLength) && s.periodLength >= 2 && s.periodLength <= 10 && s.periodLength <= s.cycleLength);
   parseISODate(s.lastPeriodStart);
   for (const key of ['isPinEnabled', 'remindPeriod', 'remindFertile', 'remindDaily', 'remindWater']) requireValue(typeof s[key] === 'boolean');
-  requireValue(string(s.pinCode, 4) && (!s.isPinEnabled || /^\d{4}$/.test(s.pinCode)));
+  // A hash from utils/pin.ts, or the plain digits that earlier versions saved
+  const isHashedPin = string(s.pinCode, 200) && /^pbkdf2:[0-9a-f]{32}:[0-9a-f]{64}$/.test(s.pinCode);
+  requireValue(isHashedPin || (string(s.pinCode, 4) && (!s.isPinEnabled || /^\d{4}$/.test(s.pinCode))));
   for (const key of ['remindPill', 'discreetNotifications', 'isOnboardingCompleted']) requireValue(s[key] === undefined || typeof s[key] === 'boolean');
   requireValue(s.appGoal === undefined || ['CYCLE', 'PREGNANCY', 'MENOPAUSE'].includes(s.appGoal));
   requireValue(s.baselineSymptoms === undefined || (Array.isArray(s.baselineSymptoms) && s.baselineSymptoms.length <= 30 && s.baselineSymptoms.every(v => string(v, 200))));

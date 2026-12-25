@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { X, Lock, Bell, User, Calendar as CalendarIcon, Check, ShieldAlert, Sparkles, EyeOff, Pill } from 'lucide-react';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
+import { hashPin } from '../utils/pin';
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -65,12 +66,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  const handleConfirmPinCode = () => {
+  const handleConfirmPinCode = async () => {
     if (pinInputTemp.length !== 4) {
       onShowToast('Kodi PIN duhet të ketë saktësisht 4 shifra! 🔒');
       return;
     }
-    setPinCode(pinInputTemp);
+    try {
+      setPinCode(await hashPin(pinInputTemp));
+    } catch {
+      onShowToast('PIN-i nuk u vendos. Provoni përsëri.');
+      return;
+    }
+    setPinInputTemp('');
     setIsPinEnabled(true);
     setIsSettingPinStep(false);
     onShowToast('Mbrojtja me PIN u aktivizua me sukses! 🔐');

@@ -19,6 +19,7 @@ import {
   startPeriodToday
 } from './utils/storage';
 import { getTodayISO } from './utils/cycle';
+import { hashPin, isPlainTextPin } from './utils/pin';
 import { SotDashboard } from './components/SotDashboard';
 import { KalendariView } from './components/KalendariView';
 import { DitariView } from './components/DitariView';
@@ -72,6 +73,19 @@ export function App() {
    } catch { setStorageError('Të dhënat nuk u ngarkuan ose ruajtja nuk u konfirmua. Ringarkoni të dhënat e ruajtura përpara se të vazhdoni.');setToastMessage(null); }
   };
   useEffect(reloadSavedData, []);
+
+  // Earlier versions saved the PIN as plain digits. Replace them with a hash of the same PIN.
+  useEffect(() => {
+    if (!loaded || !isPlainTextPin(settings.pinCode)) return;
+    const secure = async () => {
+      const pinCode = settings.isPinEnabled ? await hashPin(settings.pinCode) : '';
+      saveSettings({ pinCode }, settings);
+      setSettings(loadSettings());
+    };
+    // If it fails, the PIN still works and the next start tries again
+    secure().catch(() => console.error('The saved PIN could not be converted.'));
+  }, [loaded, settings.pinCode]);
+
   const guarded = <A extends unknown[]>(action: (...args: A) => boolean | void) => (...args: A) => {
     try { return action(...args) !== false; } catch { setToastMessage(null);setStorageError('Ruajtja nuk u konfirmua. Të dhënat mund të jenë ruajtur pjesërisht. Ringarkoni për të kontrolluar para se të vazhdoni.'); return false; }
   };
@@ -186,7 +200,7 @@ export function App() {
   if (isLocked) {
     return (
       <PinLockScreen
-        correctPin={settings.pinCode}
+        savedPin={settings.pinCode}
         onUnlockSuccess={() => setIsLocked(false)}
       />
     );

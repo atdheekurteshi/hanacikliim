@@ -65,6 +65,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.PeriodDay
 import com.example.data.CyclePeriod
+import com.example.data.PinResult
 import com.example.ui.theme.*
 import com.example.viewmodel.HenaViewModel
 import java.time.LocalDate
@@ -3513,7 +3514,6 @@ fun SettingsDialog(
     val lastPeriodStartStr by viewModel.lastPeriodStart.collectAsStateWithLifecycle()
 
     val isPinEnabled by viewModel.isPinEnabled.collectAsStateWithLifecycle()
-    val pinCode by viewModel.pinCode.collectAsStateWithLifecycle()
 
     val remindPeriod by viewModel.remindPeriod.collectAsStateWithLifecycle()
     val remindFertile by viewModel.remindFertile.collectAsStateWithLifecycle()
@@ -3532,6 +3532,7 @@ fun SettingsDialog(
     var tempPinInput by remember { mutableStateOf("") }
     var tempPinConfirmInput by remember { mutableStateOf("") }
     var existingPinVerifyInput by remember { mutableStateOf("") }
+    val pinScope = rememberCoroutineScope()
     var pinErrorText by remember { mutableStateOf("") }
     var pinSuccessText by remember { mutableStateOf("") }
 
@@ -4007,13 +4008,16 @@ fun SettingsDialog(
                                     )
                                     Button(
                                         onClick = {
-                                            if (existingPinVerifyInput == pinCode) {
-                                                viewModel.disablePin()
-                                                pinSuccessText = "Mbrojtja me PIN u çaktivizua! 🔓"
-                                                isPinSetupVisible = false
-                                                pinErrorText = ""
-                                            } else {
-                                                pinErrorText = "Kodi i pasaktë. Provoni përsëri."
+                                            pinScope.launch {
+                                                when (val result = viewModel.disablePin(existingPinVerifyInput)) {
+                                                    PinResult.Correct -> {
+                                                        pinSuccessText = "Mbrojtja me PIN u çaktivizua! 🔓"
+                                                        isPinSetupVisible = false
+                                                        pinErrorText = ""
+                                                    }
+                                                    PinResult.Wrong -> pinErrorText = "Kodi i pasaktë. Provoni përsëri."
+                                                    is PinResult.Wait -> pinErrorText = pinWaitMessage(result.seconds)
+                                                }
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
@@ -4302,6 +4306,9 @@ fun SettingsDialog(
     }
 }
 
+private fun pinWaitMessage(seconds: Long) =
+    "Shumë përpjekje të pasakta. Provoni përsëri pas $seconds sekondash."
+
 @Composable
 fun PinLockScreen(viewModel: HenaViewModel) {
     var enteredCode by remember { mutableStateOf("") }
@@ -4312,14 +4319,21 @@ fun PinLockScreen(viewModel: HenaViewModel) {
         if (enteredCode.length == 4) {
             val attemptEpoch = viewModel.accessState.value.epoch
             kotlinx.coroutines.delay(150)
-            val success = viewModel.unlockWithPin(enteredCode, attemptEpoch)
-            if (!success) {
-                isError = true
-                feedbackMessage = "Kodi PIN është i pasaktë. Provoni përsëri."
-                enteredCode = ""
-            } else {
-                isError = false
-                feedbackMessage = "U hap me sukses!"
+            when (val result = viewModel.unlockWithPin(enteredCode, attemptEpoch)) {
+                PinResult.Correct -> {
+                    isError = false
+                    feedbackMessage = "U hap me sukses!"
+                }
+                PinResult.Wrong -> {
+                    isError = true
+                    feedbackMessage = "Kodi PIN është i pasaktë. Provoni përsëri."
+                    enteredCode = ""
+                }
+                is PinResult.Wait -> {
+                    isError = true
+                    feedbackMessage = pinWaitMessage(result.seconds)
+                    enteredCode = ""
+                }
             }
         }
     }

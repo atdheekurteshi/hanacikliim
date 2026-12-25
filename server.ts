@@ -1,4 +1,5 @@
 import {aiPrivacyMiddleware} from './server/aiPrivacy';
+import {protectionFromEnv} from './server/protection';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -6,9 +7,12 @@ import { GoogleGenAI, Modality, Type } from '@google/genai';
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
-  app.use('/api/ai',...aiPrivacyMiddleware(()=>process.env));
+  const protection = protectionFromEnv(process.env);
+  app.set('trust proxy', protection.trustProxy);
+  app.post('/api/session', ...protection.issueSession);
+  app.use('/api/ai', ...protection.callerLimits, ...aiPrivacyMiddleware(() => process.env), protection.totalLimit);
   // Middleware
   app.use(express.json({ limit: '10mb' }));
 

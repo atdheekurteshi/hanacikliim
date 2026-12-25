@@ -8,18 +8,22 @@ import com.example.data.DatabaseProvider
 import com.example.data.PeriodDay
 import com.example.data.CyclePeriod
 import com.example.data.PeriodRepository
+import com.example.data.PinResult
+import com.example.data.PinStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -72,10 +76,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
             list.firstOrNull { it.key == "pin_enabled" }?.value == "true"
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val pinCode: StateFlow<String> = repository.allSettings
-        .combine(MutableStateFlow("")) { list, _ ->
-            list.firstOrNull { it.key == "pin_code" }?.value ?: ""
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+    private val pinStore = PinStore(repository)
 
     private val accessGate = NativeAccessGate()
     private val _accessState = MutableStateFlow(accessGate.state)
@@ -143,6 +144,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
                 if (repository.getSetting("period_length") == null) {
                     repository.insertSetting("period_length", "5")
                 }
+                pinStore.hashPlainTextPin()
                 // A period-start date must come from an explicit record/settings
                 // action. Never seed a health-history date for a new installation.
             } catch (e: CancellationException) {
@@ -259,10 +261,14 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         }
     }
 
-    fun unlockWithPin(enteredPin: String, epoch: Long): Boolean {
-        val accepted = accessGate.unlock(enteredPin, epoch)
+    suspend fun unlockWithPin(enteredPin: String, epoch: Long): PinResult {
+        val result = pinStore.attempt {
+            withContext(Dispatchers.Default) { accessGate.matches(enteredPin) }
+        }
+        if (result != PinResult.Correct) return result
+        val accepted = accessGate.unlockMatched(epoch)
         _accessState.value = accessGate.state
-        return accepted
+        return if (accepted) result else PinResult.Wrong
     }
 
     fun lockApp() {
@@ -271,18 +277,21 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
     fun savePin(pin: String) {
         viewModelScope.launch {
-            repository.insertSetting("pin_code", pin)
-            repository.insertSetting("pin_enabled", "true")
+            pinStore.save(pin)
             // Unlock only through a confirmed settings emission and PIN entry.
         }
     }
 
-    fun disablePin() {
-        viewModelScope.launch {
-            repository.insertSetting("pin_enabled", "false")
-            repository.insertSetting("pin_code", "")
+    /** Turns the lock off if [enteredPin] is the current PIN. */
+    suspend fun disablePin(enteredPin: String): PinResult {
+        val result = pinStore.attempt {
+            withContext(Dispatchers.Default) { accessGate.matches(enteredPin) }
+        }
+        if (result == PinResult.Correct) {
+            pinStore.disable()
             lockApp()
         }
+        return result
     }
 
     // --- Helper calculations for state variables ---

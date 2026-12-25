@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
+import { hashPin } from '../utils/pin';
 
 interface OnboardingModalProps {
   settings: AppSettings;
@@ -55,6 +56,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   // Security & Reminders
   const [enablePin, setEnablePin] = useState<boolean>(settings.isPinEnabled);
   const [pinCode, setPinCode] = useState<string>('');
+  const [pinError, setPinError] = useState<string>('');
+  const finishing = useRef(false);
   const [discreetNotifications, setDiscreetNotifications] = useState<boolean>(settings.discreetNotifications ?? true);
   const [discreetText, setDiscreetText] = useState<string>(settings.discreetText ?? 'Pakoja juaj po arrin! 📦');
 
@@ -78,8 +81,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const keepsSavedPin = reviewed.isPinEnabled && !pinCode;
   const validPin = !enablePin || keepsSavedPin || pinCode.length === 4;
 
-  const handleFinish = () => {
-    if (!validPin || conflict) return;
+  const handleFinish = async () => {
+    if (!validPin || conflict || finishing.current) return;
+    let savedPin = '';
+    if (enablePin) {
+      finishing.current = true;
+      try {
+        savedPin = keepsSavedPin ? reviewed.pinCode : await hashPin(pinCode);
+      } catch {
+        setPinError('PIN-i nuk u ruajt. Provoni përsëri ose vazhdoni pa PIN.');
+        return;
+      } finally {
+        finishing.current = false;
+      }
+    }
     onCompleteOnboarding({
       username: username.trim() || 'Vajzë',
       appGoal,
@@ -88,7 +103,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       lastPeriodStart: knowsLastPeriod ? lastPeriodStart : getTodayISO(),
       baselineSymptoms: selectedBaselineSymptoms,
       isPinEnabled: enablePin,
-      pinCode: enablePin ? (keepsSavedPin ? reviewed.pinCode : pinCode) : '',
+      pinCode: savedPin,
       discreetNotifications,
       discreetText
     }, reviewed);
@@ -436,6 +451,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
           )}
         </div>
+
+        {pinError && <p role="alert" className="mt-3 text-sm">{pinError}</p>}
 
         {conflict && (
           <div className="mt-3 space-y-2 text-sm">

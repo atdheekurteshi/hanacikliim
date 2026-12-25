@@ -10,6 +10,7 @@
     "lint": "tsc",
     "preview": "vite preview",
     "test:unit": "esbuild server/aiPrivacy.ts src/utils/aiPrivacy.ts --bundle --platform=node --format=esm --packages=external --outdir=.test-ai --out-extension:.js=.mjs && esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts src/utils/privacyExport.ts --bundle --platform=node --format=esm --outdir=.test-build && node --test tests/*.test.mjs",
+    "test:security": "tsx --test tests/ai-protection.test.ts tests/pin.test.ts",
     "test:ai-privacy": "esbuild server/aiPrivacy.ts src/utils/aiPrivacy.ts --bundle --platform=node --format=esm --packages=external --outdir=.test-ai --out-extension:.js=.mjs && node --test tests/ai-privacy.test.mjs",
     "test:daily": "esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts --bundle --platform=node --format=esm --outdir=.test-build && esbuild tests/daily-entry-render.test.tsx --bundle --platform=node --format=esm --packages=external --outfile=.test-build/daily-entry-render.test.mjs && node --test tests/daily-entry.test.mjs tests/persistence.test.mjs tests/quick-start.test.mjs tests/privacy.test.mjs .test-build/daily-entry-render.test.mjs",
     "test:privacy-export": "esbuild src/utils/cycle.ts src/utils/storage.ts src/utils/privacy.ts src/utils/dailyEntry.ts src/utils/privacyExport.ts --bundle --platform=node --format=esm --outdir=.test-build && esbuild tests/privacy-export-render.test.tsx --bundle --platform=node --format=esm --packages=external --outfile=.test-build/privacy-export-render.test.mjs && node --test tests/privacy-export.test.mjs tests/privacy.test.mjs tests/persistence.test.mjs .test-build/privacy-export-render.test.mjs"
@@ -17,6 +18,7 @@
   "dependencies": {
     "@google/genai": "^2.15.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "lucide-react": "^0.475.0",
     "motion": "^12.4.7",
     "react": "^18.3.1",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@types/express": "^5.0.6",
+    "@types/node": "22",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",

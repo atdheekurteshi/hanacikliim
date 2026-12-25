@@ -1,5 +1,7 @@
 package com.example.viewmodel
 
+import com.example.data.PinHasher
+
 /** In-memory screen gate, not encryption or an authentication boundary. Main-thread owned. */
 data class NativeAccessState(
     val loaded: Boolean = false,
@@ -16,14 +18,14 @@ data class NativeAccessState(
 class NativeAccessGate {
     var state = NativeAccessState()
         private set
-    private var savedPin = ""
+    @Volatile private var savedPin = ""
     private var policy: Pair<Boolean, String>? = null
 
     fun settings(values: Map<String, String>): NativeAccessState {
         val enabled = values["pin_enabled"]
         val pin = values["pin_code"].orEmpty()
         if (enabled !in listOf(null, "true", "false") ||
-            (enabled == "true" && !pin.matches(Regex("[0-9]{4}"))) ||
+            (enabled == "true" && !PinHasher.isValidStoredPin(pin)) ||
             (enabled == null && pin.isNotEmpty())) return fail()
         val required = enabled == "true"
         val next = required to if (required) pin else ""
@@ -60,10 +62,16 @@ class NativeAccessGate {
         return state
     }
 
-    fun unlock(pin: String, epoch: Long): Boolean {
+    /** Slow on purpose (see [PinHasher]): call it off the main thread. */
+    fun matches(pin: String): Boolean = pin.matches(Regex("[0-9]{4}")) && PinHasher.verify(pin, savedPin)
+
+    /** Opens the screen for an attempt that [matches], unless the app was locked or changed meanwhile. */
+    fun unlockMatched(epoch: Long): Boolean {
         if (!state.loaded || state.failed || !state.foreground || !state.pinRequired ||
-            state.epoch != epoch || !pin.matches(Regex("[0-9]{4}")) || pin != savedPin) return false
+            state.epoch != epoch) return false
         state = state.copy(unlocked = true)
         return true
     }
+
+    fun unlock(pin: String, epoch: Long): Boolean = matches(pin) && unlockMatched(epoch)
 }
