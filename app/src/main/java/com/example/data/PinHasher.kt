@@ -16,7 +16,9 @@ import javax.crypto.spec.PBEKeySpec
 object PinHasher {
     // PBKDF2 with SHA-256 needs API 26, and the app supports API 24.
     private const val ALGORITHM = "PBKDF2WithHmacSHA1"
-    private const val ITERATIONS = 120_000
+    // Kept low because old phones run this slowly at every unlock, and a higher number would
+    // barely slow down trying all 10,000 PINs. Changing it makes every saved PIN stop working.
+    private const val ITERATIONS = 20_000
     private const val HASH_BITS = 160
     private val plainText = Regex("[0-9]{4}")
     private val hashed = Regex("pbkdf2:([0-9a-f]{32}):([0-9a-f]{40})")
