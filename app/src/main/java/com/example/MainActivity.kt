@@ -71,56 +71,24 @@ import com.example.viewmodel.HenaViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
+import com.example.reminders.HenaNotifications
+import com.example.reminders.NotificationAccess
+import com.example.reminders.ReminderAlarm
+import com.example.reminders.rememberNotificationAccess
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ReminderAlarm.restore(applicationContext)
         setContent {
             MyApplicationTheme {
                 HenaApp()
             }
         }
-    }
-}
-
-fun createNotificationChannel(context: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val name = "Përkujtuesit e Hënës"
-        val descriptionText = "Njoftimet për ciklin menstrual, ditët pjellore dhe ditarin"
-        val importance = NotificationManager.IMPORTANCE_HIGH
-        val channel = NotificationChannel("hena_channel_id", name, importance).apply {
-            description = descriptionText
-        }
-        val notificationManager: NotificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
-    }
-}
-
-fun triggerLocalNotification(context: Context, title: String, content: String) {
-    createNotificationChannel(context)
-    val builder = NotificationCompat.Builder(context, "hena_channel_id")
-        .setSmallIcon(android.R.drawable.ic_dialog_info)
-        .setContentTitle(title)
-        .setContentText(content)
-        .setPriority(NotificationCompat.PRIORITY_HIGH)
-        .setAutoCancel(true)
-
-    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    try {
-        notificationManager.notify((System.currentTimeMillis() % 100000).toInt(), builder.build())
-        Toast.makeText(context, "$title\n$content", Toast.LENGTH_LONG).show()
-    } catch (e: Exception) {
-        // Fallback to Toast if notification fails or throws permissions security error
-        Toast.makeText(context, "$title\n$content", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -151,6 +119,12 @@ fun HenaApp() {
     var currentTab by remember { mutableStateOf(HenaTab.SOT) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
+    val notificationsAsked by viewModel.notificationsAsked.collectAsState()
+    val notificationAccess = rememberNotificationAccess(
+        askedBefore = notificationsAsked == true,
+        onAsked = { viewModel.updateSetting("notifications_asked", "true") }
+    )
+
     if (!access.loaded || access.failed || !access.foreground) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.Center,
@@ -164,6 +138,11 @@ fun HenaApp() {
     } else if (!access.canShowContent) {
         key(access.epoch) { PinLockScreen(viewModel = viewModel) }
     } else {
+        // Most reminders are on from the start, so ask once, when there is a cycle to remind about.
+        val lastPeriodStart by viewModel.lastPeriodStart.collectAsState()
+        LaunchedEffect(notificationsAsked, lastPeriodStart) {
+            if (notificationsAsked == false && lastPeriodStart.isNotEmpty()) notificationAccess.ask()
+        }
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -193,6 +172,7 @@ fun HenaApp() {
                 if (showSettingsDialog) {
                     SettingsDialog(
                         viewModel = viewModel,
+                        notificationAccess = notificationAccess,
                         onDismiss = { showSettingsDialog = false }
                     )
                 }
@@ -3506,6 +3486,7 @@ fun SymptomLogDialog(
 @Composable
 fun SettingsDialog(
     viewModel: HenaViewModel,
+    notificationAccess: NotificationAccess,
     onDismiss: () -> Unit
 ) {
     val username by viewModel.username.collectAsStateWithLifecycle()
@@ -4045,6 +4026,10 @@ fun SettingsDialog(
 
                 // Custom Notifications Section (Albanian)
                 val contextReg = LocalContext.current
+                val setReminder = { key: String, on: Boolean ->
+                    viewModel.updateReminderSetting(key, on)
+                    if (on && !notificationAccess.allowed) notificationAccess.ask()
+                }
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -4087,6 +4072,26 @@ fun SettingsDialog(
                             lineHeight = 14.sp
                         )
 
+                        if (!notificationAccess.allowed) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Njoftimet janë të bllokuara, prandaj përkujtuesit nuk do të shfaqen.",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CrimsonRose,
+                                lineHeight = 16.sp
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Button(
+                                onClick = notificationAccess.askOrOpenSettings,
+                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonRose),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Lejo njoftimet", fontSize = 12.sp, color = Color.White)
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Toggle 1: Period Reminder
@@ -4110,7 +4115,7 @@ fun SettingsDialog(
                             }
                             Switch(
                                 checked = remindPeriod,
-                                onCheckedChange = { viewModel.updateReminderSetting("remind_period", it) },
+                                onCheckedChange = { setReminder("remind_period", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = CrimsonRose,
@@ -4145,7 +4150,7 @@ fun SettingsDialog(
                             }
                             Switch(
                                 checked = remindFertile,
-                                onCheckedChange = { viewModel.updateReminderSetting("remind_fertile", it) },
+                                onCheckedChange = { setReminder("remind_fertile", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = CrimsonRose,
@@ -4180,7 +4185,7 @@ fun SettingsDialog(
                             }
                             Switch(
                                 checked = remindDaily,
-                                onCheckedChange = { viewModel.updateReminderSetting("remind_daily", it) },
+                                onCheckedChange = { setReminder("remind_daily", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = CrimsonRose,
@@ -4215,7 +4220,7 @@ fun SettingsDialog(
                             }
                             Switch(
                                 checked = remindWater,
-                                onCheckedChange = { viewModel.updateReminderSetting("remind_water", it) },
+                                onCheckedChange = { setReminder("remind_water", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
                                     checkedTrackColor = CrimsonRose,
@@ -4230,7 +4235,6 @@ fun SettingsDialog(
                         // Trigger Tester Button
                         Button(
                             onClick = {
-                                val title = "Hëna 🌙 Testimi i Njoftimeve"
                                 val activeToggles = mutableListOf<String>()
                                 if (remindPeriod) activeToggles.add("Parashikimi i Ciklit")
                                 if (remindFertile) activeToggles.add("Dritarja e Fertilitetit")
@@ -4242,7 +4246,12 @@ fun SettingsDialog(
                                 } else {
                                     "Njoftimet aktive: ${activeToggles.joinToString(", ")}."
                                 }
-                                triggerLocalNotification(contextReg, title, contentText)
+                                if (!HenaNotifications.showTest(contextReg, contentText)) {
+                                    Toast.makeText(
+                                        contextReg, "Njoftimet janë të bllokuara.", Toast.LENGTH_LONG
+                                    ).show()
+                                    notificationAccess.askOrOpenSettings()
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = CrimsonRose.copy(alpha = 0.1f),
