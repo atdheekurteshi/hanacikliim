@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,6 +124,11 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
         .combine(MutableStateFlow(false)) { list, _ ->
             list.firstOrNull { it.key == "remind_water" }?.value == "true"
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    // Null until the settings are read, so the question is never asked on a guess.
+    val notificationsAsked: StateFlow<Boolean?> = repository.allSettings
+        .map { list -> list.any { it.key == "notifications_asked" && it.value == "true" } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Selected day's log if it exists
     val selectedPeriodDay: StateFlow<PeriodDay?> = combine(selectedDate, allPeriodDays) { date, logs ->

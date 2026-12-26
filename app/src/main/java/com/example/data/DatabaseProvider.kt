@@ -9,6 +9,8 @@ object DatabaseProvider {
 
     fun getDatabase(context: Context): HenaDatabase {
         return INSTANCE ?: synchronized(this) {
+            // A reminder and the screen can both get here first; they must share one database.
+            INSTANCE?.let { return it }
             val instance = Room.databaseBuilder(
                 context.applicationContext,
                 HenaDatabase::class.java,
@@ -29,6 +31,7 @@ object DatabaseProvider {
 
     fun getRepository(context: Context): PeriodRepository {
         return repositoryInstance ?: synchronized(this) {
+            repositoryInstance?.let { return it }
             val db = getDatabase(context)
             val repo = PeriodRepository(db.periodDao())
             repositoryInstance = repo
