@@ -126,11 +126,14 @@ fun HenaApp() {
     )
 
     if (!access.loaded || access.failed || !access.foreground) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text(if (access.failed) "Cilësimet e privatësisë nuk u lexuan. Të dhënat mbeten të fshehura."
-                 else "Duke kontrolluar cilësimet e privatësisë…")
+                 else "Duke kontrolluar cilësimet e privatësisë…",
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center)
             if (access.failed) Button(onClick = { viewModel.retryAccessSettings() }) {
                 Text("Provo përsëri")
             }
