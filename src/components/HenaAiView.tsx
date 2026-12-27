@@ -259,13 +259,13 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
   }
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-4 pb-28 flex flex-col items-center">
-      <section className="p-4 mb-4 rounded-xl border border-white/20 text-sm text-white"><p>Kërkesat AI dërgojnë pyetjen, kontekstin e ciklit/simptomave ose deri në31 regjistrime te shërbimi i jashtëm. Emri, kodi PIN dhe shënimet e lira nuk përfshihen automatikisht. Teksti që shkruani mund të përmbajë të dhëna personale. Zëri, imazhet dhe arti presin verifikimin; shënimet lokale nuk varen nga AI.</p><label><input type="checkbox" checked={consent} onChange={e=>changeConsent(e.target.checked)}/> Lejoj dërgimin për kërkesat që nis vetë në këtë sesion AI.</label><p>Heqja e pëlqimit ndalon kërkesat në pritje dhe fsheh përgjigjet e vonuara; të dhënat tashmë të dërguara nuk mund të tërhiqen. Ndryshimi i datës ose të dhënave nis një sesion të ri AI.</p><p>Informacioni AI nuk është diagnozë; përmbajtja shëndetësore ende kërkon verifikim.</p>{aiError&&<p role="alert">{aiError}</p>}</section>
+      <section className="p-4 mb-4 rounded-xl border border-white/20 text-sm text-white"><p>Kërkesat AI dërgojnë pyetjen, kontekstin e ciklit/simptomave ose deri në 31 regjistrime te shërbimi i jashtëm. Emri, kodi PIN dhe shënimet e lira nuk përfshihen automatikisht. Teksti që shkruani mund të përmbajë të dhëna personale. Zëri, imazhet dhe arti presin verifikimin; shënimet lokale nuk varen nga AI.</p><label className="flex min-h-11 items-center gap-3 py-2"><input type="checkbox" className="w-6 h-6 shrink-0" checked={consent} onChange={e=>changeConsent(e.target.checked)}/> Lejoj dërgimin për kërkesat që nis vetë në këtë sesion AI.</label><p>Heqja e pëlqimit ndalon kërkesat në pritje dhe fsheh përgjigjet e vonuara; të dhënat tashmë të dërguara nuk mund të tërhiqen. Ndryshimi i datës ose të dhënave nis një sesion të ri AI.</p><p>Informacioni AI nuk është diagnozë; përmbajtja shëndetësore ende kërkon verifikim.</p>{aiError&&<p role="alert">{aiError}</p>}</section>
       {/* Top AI Header */}
       <div className="w-full glass-card rounded-3xl p-5 mb-4 border border-[#A88BFF]/30 shadow-xl relative overflow-hidden">
         <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-[#A88BFF]/20 blur-2xl pointer-events-none" />
         <div className="flex items-center justify-between relative z-10">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#FF3366] via-[#A88BFF] to-[#FFB800] p-[2px] shadow-lg">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-tr from-[#FF3366] via-[#A88BFF] to-[#FFB800] p-[2px] shadow-lg">
               <div className="w-full h-full bg-[#0D0A1A] rounded-2xl flex items-center justify-center text-xl">
                 ✨
               </div>
@@ -273,7 +273,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="font-extrabold text-lg text-white">Hëna AI</h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#A88BFF]/20 text-[#A88BFF] border border-[#A88BFF]/40">
+                <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-[#A88BFF]/20 text-[#A88BFF] border border-[#A88BFF]/40">
                   GEMINI 3.6
                 </span>
               </div>
@@ -301,7 +301,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#A88BFF] text-white shadow-md'
+                    ? 'bg-lilac-strong text-white shadow-md'
                     : 'bg-white/5 text-[#AFA7CD] hover:text-white hover:bg-white/10'
                 }`}
               >
@@ -318,7 +318,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
         <div className="w-full flex flex-col h-[520px] glass-card rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
           {/* Quick Prompts */}
           <div className="px-4 py-2.5 bg-white/5 border-b border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] font-bold text-[#AFA7CD] uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
+            <span className="text-xs font-bold text-[#AFA7CD] uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
               <Zap className="w-3 h-3 text-[#FFB800]" /> Pyetje të shpejta:
             </span>
             {[
@@ -330,7 +330,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
               <button
                 key={idx}
                 onClick={() => handleSendMessage(p)}
-                className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-[11px] text-[#F3F0FF] hover:bg-[#A88BFF]/20 hover:border-[#A88BFF]/40 transition whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-white/5 border border-white/10 text-xs text-[#F3F0FF] hover:bg-[#A88BFF]/20 hover:border-[#A88BFF]/40 transition whitespace-nowrap cursor-pointer"
               >
                 {p}
               </button>
@@ -349,8 +349,8 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs shadow-md ${
                     msg.role === 'user'
-                      ? 'bg-[#FF3366] text-white'
-                      : 'bg-gradient-to-tr from-[#A88BFF] to-[#FF3366] text-white'
+                      ? 'bg-rose-strong text-white'
+                      : 'bg-gradient-to-tr from-lilac-strong to-rose-strong text-white'
                   }`}
                 >
                   {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -370,9 +370,9 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
                       className="w-full max-h-40 object-cover rounded-xl mb-2 border border-white/20"
                     />
                   )}
-                  <p className="whitespace-pre-wrap">{msg.text}</p>
+                  <p className="whitespace-pre-wrap text-sm">{msg.text}</p>
 
-                  <div className="mt-2 flex items-center justify-between text-[10px] text-[#AFA7CD]">
+                  <div className="mt-2 flex items-center justify-between text-xs text-[#AFA7CD]">
                     <span>{msg.timestamp}</span>
                     {msg.role === 'assistant' && (
                       <button
@@ -425,7 +425,8 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
               </div>
               <button
                 onClick={() => setAttachedImage(null)}
-                className="text-rose-400 hover:text-white p-1"
+                aria-label="Hiq imazhin"
+                className="w-11 h-11 flex items-center justify-center text-rose-400 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -434,7 +435,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
 
           {/* Input Bar */}
           <div className="p-3 bg-black/40 border-t border-white/10 flex items-center gap-2">
-            <label className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer shrink-0">
+            <label className="w-11 h-11 flex items-center justify-center rounded-2xl bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer shrink-0">
               <ImageIcon className="w-4 h-4" />
               <input
                 type="file"
@@ -452,13 +453,13 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
               onChange={e => setInputText(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
               placeholder="Shkruaj një pyetje për Hëna AI..."
-              className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 text-xs text-white placeholder-[#AFA7CD] focus:outline-none focus:border-[#A88BFF]"
+              className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 text-sm text-white placeholder-[#AFA7CD] focus:outline-none focus:border-[#A88BFF]"
             />
 
             <button
               onClick={() => handleSendMessage()}
               disabled={chatLoading || (!inputText.trim() && !attachedImage)}
-              className="w-10 h-10 rounded-2xl bg-[#A88BFF] hover:bg-[#A88BFF]/90 disabled:opacity-40 text-white flex items-center justify-center transition shadow-lg shrink-0 cursor-pointer"
+              className="w-11 h-11 rounded-2xl bg-lilac-strong hover:bg-lilac-strong/90 disabled:opacity-40 text-white flex items-center justify-center transition shadow-lg shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>
@@ -492,23 +493,23 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
           ) : insight ? (
             <div className="space-y-3">
               <div className="glass-card rounded-3xl p-5 border border-[#A88BFF]/40 shadow-xl bg-gradient-to-br from-[#A88BFF]/10 to-transparent">
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#FFB800]/20 text-[#FFB800] border border-[#FFB800]/30 inline-block mb-2">
+                <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#FFB800]/20 text-[#FFB800] border border-[#FFB800]/30 inline-block mb-2">
                   ENERGJIA: {insight.energyLevel}
                 </span>
                 <h3 className="font-bold text-base text-white mb-2">{insight.title}</h3>
                 <p className="text-xs text-[#F3F0FF] leading-relaxed mb-4">{insight.dailyTip}</p>
 
                 <div className="p-3 rounded-2xl bg-white/5 border border-white/10 mb-3">
-                  <span className="text-[10px] font-bold text-[#A88BFF] uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-bold text-[#A88BFF] uppercase tracking-wider block mb-1">
                     🩸 Gjendja Hormonale
                   </span>
                   <p className="text-xs text-[#AFA7CD]">{insight.hormoneStatus}</p>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-[#FF3366]/10 border border-[#FF3366]/30 flex items-start gap-2.5">
-                  <Heart className="w-4 h-4 text-[#FF3366] shrink-0 mt-0.5" />
+                  <Heart className="w-4 h-4 text-[#FF7096] shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-[10px] font-bold text-[#FF3366] uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-[#FF7096] uppercase tracking-wider block">
                       Afirmacioni Ditor
                     </span>
                     <p className="text-xs font-semibold text-white italic">"{insight.affirmation}"</p>
@@ -529,7 +530,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
         <div className="w-full space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-sm text-white flex items-center gap-2">
-              <Utensils className="w-4 h-4 text-[#FF3366]" />
+              <Utensils className="w-4 h-4 text-[#FF7096]" />
               <span>Plani i Personalizuar AI (Faza: {cycleState.phaseName})</span>
             </h2>
             <button
@@ -544,7 +545,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
 
           {recLoading ? (
             <div className="glass-card rounded-3xl p-8 text-center border border-white/10 flex flex-col items-center">
-              <Loader2 className="w-8 h-8 text-[#FF3366] animate-spin mb-2" />
+              <Loader2 className="w-8 h-8 text-[#FF7096] animate-spin mb-2" />
               <p className="text-xs text-[#AFA7CD]">Po përpunohen recetat & ushtrimet më të mira...</p>
             </div>
           ) : recommendations ? (
@@ -558,21 +559,21 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
                   <div key={idx} className="glass-card rounded-3xl p-5 border border-white/10 space-y-2">
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-sm text-white">{rec.name}</h4>
-                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-[#AFA7CD]">
+                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-[#AFA7CD]">
                         ⏱️ {rec.prepTime}
                       </span>
                     </div>
                     <p className="text-xs text-[#FFB800] font-medium">{rec.benefits}</p>
 
                     <div>
-                      <span className="text-[10px] font-bold text-[#AFA7CD] uppercase block mb-1">
+                      <span className="text-xs font-bold text-[#AFA7CD] uppercase block mb-1">
                         Përbërësit:
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {rec.ingredients.map((ing, i) => (
                           <span
                             key={i}
-                            className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-[#F3F0FF]"
+                            className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-xs text-[#F3F0FF]"
                           >
                             {ing}
                           </span>
@@ -597,10 +598,10 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-sm text-white">{ex.title}</h4>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#A88BFF]/20 text-[#A88BFF] font-bold">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-[#A88BFF]/20 text-[#A88BFF] font-bold">
                           {ex.intensity}
                         </span>
-                        <span className="text-[10px] text-[#AFA7CD]">{ex.duration}</span>
+                        <span className="text-xs text-[#AFA7CD]">{ex.duration}</span>
                       </div>
                     </div>
                     <p className="text-xs text-[#AFA7CD] leading-relaxed">{ex.description}</p>
@@ -629,7 +630,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
             <button
               onClick={handleGenerateArt}
               disabled={artLoading}
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#A88BFF] to-[#FF3366] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg luminous-glow-rose cursor-pointer"
+              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-lilac-strong to-rose-strong text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg luminous-glow-rose cursor-pointer"
             >
               {artLoading ? (
                 <>
@@ -681,25 +682,25 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
           {analysisLoading ? (
             <div className="glass-card rounded-3xl p-8 text-center border border-white/10 flex flex-col items-center">
               <Loader2 className="w-8 h-8 text-[#A88BFF] animate-spin mb-2" />
-              <p className="text-xs text-[#AFA7CD]">Po analizohen të gjitha logimet e ditari-t tënd...</p>
+              <p className="text-xs text-[#AFA7CD]">Po analizohen të gjitha regjistrimet e ditarit tënd...</p>
             </div>
           ) : analysis ? (
             <div className="space-y-3">
               <div className="glass-card rounded-3xl p-5 border border-white/10 space-y-3">
-                <h3 className="font-bold text-xs text-[#FF3366] uppercase tracking-wider">
+                <h3 className="font-bold text-xs text-[#FF7096] uppercase tracking-wider">
                   📊 Përmbledhje e Vëzhguar
                 </h3>
                 <p className="text-xs text-[#F3F0FF] leading-relaxed">{analysis.summary}</p>
 
                 <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
-                  <span className="text-[10px] font-bold text-[#FFB800] uppercase block mb-1">
+                  <span className="text-xs font-bold text-[#FFB800] uppercase block mb-1">
                     🔍 Trendi Kryesor:
                   </span>
                   <p className="text-xs text-[#AFA7CD]">{analysis.patternObserved}</p>
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-bold text-[#A88BFF] uppercase block mb-2">
+                  <span className="text-xs font-bold text-[#A88BFF] uppercase block mb-2">
                     💡 Rekomandime për ciklin e ardhshëm:
                   </span>
                   <ul className="space-y-1.5">

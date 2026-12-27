@@ -1,16 +1,18 @@
 import React, { useId, useState } from 'react';
-import { Calendar as CalendarIcon, Check, Edit3, Trash2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Edit3, Plus, Trash2 } from 'lucide-react';
 import { CyclePeriod } from '../types';
 import { getTodayISO, parseISODate, formatISODate, formatToAlbanianDate } from '../utils/cycle';
 
 interface CycleLoggingComponentProps {
   cyclePeriods: CyclePeriod[];
+  onStartToday: () => void;
   onSaveCyclePeriod: (startDate: string, endDate: string | null, reviewed?: CyclePeriod) => boolean | void;
   onDeleteCyclePeriod: (reviewed: CyclePeriod) => boolean | void;
 }
 
 export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
   cyclePeriods,
+  onStartToday,
   onSaveCyclePeriod,
   onDeleteCyclePeriod
 }) => {
@@ -22,18 +24,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
   const [successMessage, setSuccessMessage] = useState('');
 
   const activeOngoingCycle = cyclePeriods.find(c => c.endDateString === null);
-
-  const handleStartToday = () => {
-    try {
-      const today = getTodayISO();
-      if (onSaveCyclePeriod(today, null) === false) return;
-      setSuccessMessage('U regjistrua një cikël i ri sot! 🩸');
-      setErrorMessage('');
-    } catch (e: any) {
-      setErrorMessage(e.message || 'Gabim gjatë fillimit të ciklit.');
-      setSuccessMessage('');
-    }
-  };
+  const startedToday = cyclePeriods.some(c => c.startDateString === getTodayISO());
 
   const handleCloseToday = () => {
     if (!activeOngoingCycle) return;
@@ -88,7 +79,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
       setStartDateInput(getTodayISO());
       setEndDateInput('');
     } catch {
-      setErrorMessage('Formati i datës duhet të jetë VVVV-MM-DD.');
+      setErrorMessage('Data nuk është e vlefshme. Zgjidheni përsëri.');
       setSuccessMessage('');
     }
   };
@@ -113,14 +104,14 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
     <div className="w-full glass-card rounded-3xl p-5 shadow-lg my-3 border border-rose-500/20">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <CalendarIcon className="w-5 h-5 text-[#FF3366]" />
+          <CalendarIcon className="w-5 h-5 text-[#FF7096]" />
           <h3 className="font-bold text-[#F3F0FF] text-base">
             {editingCycle !== null ? 'Redaktimi i Ciklit ✍️' : 'Regjistrimi i Ciklit 🩸'}
           </h3>
         </div>
 
         {editingCycle !== null && (
-          <span className="px-2 py-1 rounded-md bg-[#FF3366]/20 text-[#FF3366] text-xs font-bold">
+          <span className="px-2 py-1 rounded-md bg-[#FF3366]/20 text-[#FF7096] text-xs font-bold">
             Në redaktim
           </span>
         )}
@@ -128,38 +119,46 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
 
       <p className="text-xs text-[#AFA7CD] mb-4">
         {editingCycle !== null
-          ? 'Përditësoni datat e fillimit dhe mbarimit të ciklit të përzgjedhur.'
-          : 'Regjistroni datat e fillimit dhe mbarimit të ciklit tuaj menstrual.'}
+          ? 'Përditësoni ditën e parë dhe të fundit të periodave.'
+          : 'Regjistroni ditën e parë dhe të fundit të periodave tuaja.'}
       </p>
 
       {/* Quick Actions */}
-      {editingCycle === null && (
-        <div className="flex gap-2 mb-4">
-          {activeOngoingCycle ? (
-            <button
-              type="button"
-              onClick={handleCloseToday}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#FF3366]/15 hover:bg-[#FF3366]/25 text-[#FF3366] font-bold text-xs transition cursor-pointer"
-            >
-              Mbyll ciklin sot 🏁
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleStartToday}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#FF3366]/15 hover:bg-[#FF3366]/25 text-[#FF3366] font-bold text-xs transition cursor-pointer"
-            >
-              Më filloi cikli sot 🩸
-            </button>
-          )}
+      {editingCycle === null && activeOngoingCycle && (
+        <button
+          type="button"
+          onClick={handleCloseToday}
+          className="w-full mb-5 py-3 px-4 rounded-2xl bg-rose-strong text-white font-bold text-base transition cursor-pointer"
+        >
+          Mbyll ciklin sot 🏁
+        </button>
+      )}
+      {editingCycle === null && !activeOngoingCycle && !startedToday && (
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={onStartToday}
+            aria-describedby="period-start-scope"
+            className="w-full py-3 px-4 rounded-2xl bg-rose-strong text-white font-bold text-base flex items-center justify-center gap-2 transition cursor-pointer"
+          >
+            <Plus aria-hidden="true" className="w-5 h-5" />
+            <span>Shëno fillimin e periodave sot 🩸</span>
+          </button>
+          <p id="period-start-scope" className="text-xs text-[#AFA7CD] mt-2">
+            Ruan vetëm datën e fillimit. Shënoni fluksin, dhimbjen dhe simptomat veçmas te Kalendari.
+          </p>
         </div>
+      )}
+
+      {editingCycle === null && (
+        <h4 className="font-bold text-sm text-white mb-2">Për një datë tjetër</h4>
       )}
 
       {/* Inputs Form */}
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <label htmlFor={`${dateFieldId}-start`} className="block text-xs font-bold text-[#AFA7CD] mb-1">
-            Data e fillimit (VVVV-MM-DD)
+            Data e fillimit
           </label>
           <div className="flex gap-2">
             <input
@@ -171,7 +170,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
                 setErrorMessage('');
                 setSuccessMessage('');
               }}
-              className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+              className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
             />
             <button
               type="button"
@@ -197,7 +196,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
                 setErrorMessage('');
                 setSuccessMessage('');
               }}
-              className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+              className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
             />
             {endDateInput && (
               <button
@@ -231,7 +230,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
 
           <button
             type="submit"
-            className="flex-1 py-2.5 rounded-xl bg-[#FF3366] hover:bg-[#FF3366]/90 text-white font-bold text-xs shadow-md transition cursor-pointer"
+            className="flex-1 py-2.5 rounded-xl bg-rose-strong hover:bg-rose-strong/90 text-white font-bold text-xs shadow-md transition cursor-pointer"
           >
             {editingCycle !== null ? 'Ruaj Përditësimin' : 'Ruaj Ciklin'}
           </button>
@@ -242,7 +241,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
       {cyclePeriods.length > 0 && (
         <div className="mt-5 pt-4 border-t border-white/10">
           <h4 className="text-xs font-bold text-[#AFA7CD] mb-2">Ciklet e Regjistruara</h4>
-          <div className="space-y-2 max-h-40 overflow-y-auto no-scrollbar">
+          <div className="space-y-2 max-h-60 overflow-y-auto no-scrollbar">
             {cyclePeriods.map(c => (
               <div
                 key={c.id}
@@ -260,20 +259,22 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => handleStartEdit(c)}
-                    className="p-1 text-slate-300 hover:text-white transition"
+                    className="w-11 h-11 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
+                    aria-label={`Ndrysho ciklin: ${formatToAlbanianDate(c.startDateString)}`}
                     title="Ndrysho"
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
+                    <Edit3 aria-hidden="true" className="w-5 h-5" />
                   </button>
                   <button
                     onClick={() => {
                       setSuccessMessage('');
                       onDeleteCyclePeriod(c);
                     }}
-                    className="p-1 text-rose-400 hover:text-rose-300 transition"
+                    className="w-11 h-11 flex items-center justify-center text-rose-400 hover:text-rose-300 transition cursor-pointer"
+                    aria-label={`Fshij ciklin: ${formatToAlbanianDate(c.startDateString)}`}
                     title="Fshij"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 aria-hidden="true" className="w-5 h-5" />
                   </button>
                 </div>
               </div>

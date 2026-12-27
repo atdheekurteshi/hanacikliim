@@ -1,4 +1,4 @@
-import { AppSettings, CycleState } from '../types';
+import { AppSettings, CyclePeriod, CycleState } from '../types';
 
 export const ALBANIAN_DAYS: Record<number, string> = {
   1: 'E Hënë',
@@ -94,6 +94,41 @@ export function differenceInDays(dateLeft: Date, dateRight: Date): number {
   const utc1 = calendarTimestamp(dateLeft);
   const utc2 = calendarTimestamp(dateRight);
   return Math.floor((utc1 - utc2) / (1000 * 60 * 60 * 24));
+}
+
+export type CyclePhase = 'MENSTRUALE' | 'FOLIKULARE' | 'OVULUESE' | 'LUTEALE';
+type DayRange = { first: number; last: number };
+
+/** First and last cycle day of each phase. A phase with no days of its own is null. */
+export function getPhaseDays(cycleLength: number, periodLength: number): Record<CyclePhase, DayRange | null> {
+  const ovulationDay = cycleLength - 14;
+  const fertileStart = ovulationDay - 3;
+  const fertileEnd = ovulationDay + 1;
+  const range = (first: number, last: number) => (first <= last ? { first, last } : null);
+  return {
+    MENSTRUALE: range(1, periodLength),
+    FOLIKULARE: range(periodLength + 1, fertileStart - 1),
+    OVULUESE: range(Math.max(periodLength + 1, fertileStart), fertileEnd),
+    LUTEALE: range(Math.max(periodLength, fertileEnd) + 1, cycleLength)
+  };
+}
+
+/**
+ * Whether a saved cycle covers this day. One without an end date counts for the usual
+ * period length, and never past today.
+ */
+export function isRecordedPeriodDay(
+  dateStr: string,
+  cycles: CyclePeriod[],
+  periodLength: number,
+  todayStr: string
+): boolean {
+  return cycles.some(cycle => {
+    if (dateStr < cycle.startDateString) return false;
+    if (cycle.endDateString !== null) return dateStr <= cycle.endDateString;
+    const day = differenceInDays(parseISODate(dateStr), parseISODate(cycle.startDateString)) + 1;
+    return day <= periodLength && dateStr <= todayStr;
+  });
 }
 
 export function getCycleState(selectedDateStr: string, settings: AppSettings): CycleState {

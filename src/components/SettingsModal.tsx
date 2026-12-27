@@ -140,7 +140,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer"
+            aria-label="Mbyll cilësimet"
+            className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -159,7 +160,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* User Profile */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-[#AFA7CD] flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#FF3366]" />
+              <User className="w-3.5 h-3.5 text-[#FF7096]" />
               Emri Juaj
             </label>
             <input
@@ -167,7 +168,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               value={username}
               onChange={e => setUsername(e.target.value)}
               placeholder="Shkruani emrin tuaj..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
             />
           </div>
 
@@ -176,7 +177,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="p-3 rounded-2xl bg-gradient-to-r from-[#A88BFF]/20 to-[#FF3366]/20 border border-[#A88BFF]/30 flex items-center justify-between">
               <div>
                 <h4 className="font-bold text-xs text-white">Rikrijo Profilin nga E Para</h4>
-                <p className="text-[10px] text-[#AFA7CD]">Ndrysho objektivat ose pyetësorin bazë</p>
+                <p className="text-xs text-[#AFA7CD]">Ndrysho objektivat ose pyetësorin bazë</p>
               </div>
               <button
                 type="button"
@@ -184,9 +185,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose();
                   onReopenOnboarding();
                 }}
-                className="px-3 py-1.5 rounded-xl bg-[#A88BFF] text-white font-bold text-xs shadow-md cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-lilac-strong text-white font-bold text-xs shadow-md cursor-pointer"
               >
-                Hap Onboarding
+                Hap konfigurimin
               </button>
             </div>
           )}
@@ -202,7 +203,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="text-[#AFA7CD]">Gjatësia e ciklit:</span>
-                <span className="font-bold text-[#FF3366]">{cycleLength} Ditë</span>
+                <span className="font-bold text-[#FF7096]">{cycleLength} Ditë</span>
               </div>
               <input
                 type="range"
@@ -212,7 +213,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={e => setCycleLength(Number(e.target.value))}
                 className="w-full accent-[#FF3366] cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-[#AFA7CD] mt-0.5">
+              <div className="flex justify-between text-xs text-[#AFA7CD] mt-0.5">
                 <span>18 ditë</span>
                 <span>28 ditë (Normale)</span>
                 <span>45 ditë</span>
@@ -223,7 +224,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="text-[#AFA7CD]">Kohëzgjatja e periodave:</span>
-                <span className="font-bold text-[#FF3366]">{periodLength} Ditë</span>
+                <span className="font-bold text-[#FF7096]">{periodLength} Ditë</span>
               </div>
               <input
                 type="range"
@@ -233,7 +234,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={e => setPeriodLength(Number(e.target.value))}
                 className="w-full accent-[#FF3366] cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-[#AFA7CD] mt-0.5">
+              <div className="flex justify-between text-xs text-[#AFA7CD] mt-0.5">
                 <span>2 ditë</span>
                 <span>5 ditë (Normale)</span>
                 <span>10 ditë</span>
@@ -249,7 +250,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="date"
                 value={lastPeriodStart}
                 onChange={e => setLastPeriodStart(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
               />
             </div>
           </div>
@@ -260,19 +261,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div>
                 <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-[#A88BFF]" />
-                  Mbrojtja me PIN Code
+                  Mbrojtja me kod PIN
                 </h3>
-                <p className="text-[11px] text-[#AFA7CD]">
+                <p className="text-xs text-[#AFA7CD]">
                   Bllokoni aplikacionin me një kod 4-shifror për privatësi
                 </p>
               </div>
 
-              <input
-                type="checkbox"
-                checked={isPinEnabled}
-                onChange={e => handleTogglePin(e.target.checked)}
-                className="w-4 h-4 accent-[#A88BFF] cursor-pointer"
-              />
+              <label className="shrink-0 p-2.5 -my-2.5 -mr-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isPinEnabled}
+                  onChange={e => handleTogglePin(e.target.checked)}
+                  className="w-6 h-6 shrink-0 accent-[#A88BFF] cursor-pointer"
+                />
+              </label>
             </div>
 
             {isSettingPinStep && (
@@ -292,7 +295,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={handleConfirmPinCode}
-                    className="px-4 py-2 rounded-xl bg-[#A88BFF] text-white font-bold text-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-lilac-strong text-white font-bold text-xs cursor-pointer"
                   >
                     Konfirmo
                   </button>
@@ -315,67 +318,69 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <EyeOff className="w-3.5 h-3.5 text-[#FFB800]" />
                   Mënyra Diskrete e Njoftimeve
                 </span>
-                <input
-                  type="checkbox"
-                  checked={discreetNotifications}
-                  onChange={e => setDiscreetNotifications(e.target.checked)}
-                  className="w-4 h-4 accent-[#FFB800] cursor-pointer"
-                />
+                <label className="shrink-0 p-2.5 -my-2.5 -mr-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={discreetNotifications}
+                    onChange={e => setDiscreetNotifications(e.target.checked)}
+                    className="w-6 h-6 shrink-0 accent-[#FFB800] cursor-pointer"
+                  />
+                </label>
               </div>
 
               {discreetNotifications && (
                 <div className="pt-1">
-                  <label className="text-[10px] text-[#FFB800] block mb-1">
-                    Teksti diskret në lockscreen:
+                  <label className="text-xs text-[#FFB800] block mb-1">
+                    Teksti diskret në ekranin e kyçur:
                   </label>
                   <input
                     type="text"
                     value={discreetText}
                     onChange={e => setDiscreetText(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 text-white text-xs focus:outline-none"
+                    className="w-full px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 text-white text-sm focus:outline-none"
                   />
                 </div>
               )}
             </div>
 
             <div className="space-y-2 pt-1">
-              <label className="flex items-center justify-between text-xs text-[#F3F0FF] cursor-pointer">
+              <label className="min-h-11 flex items-center justify-between gap-3 text-xs text-[#F3F0FF] cursor-pointer">
                 <span>Kujtesë për fillimin e periodave</span>
                 <input
                   type="checkbox"
                   checked={remindPeriod}
                   onChange={e => setRemindPeriod(e.target.checked)}
-                  className="w-4 h-4 accent-[#FF3366]"
+                  className="w-6 h-6 shrink-0 accent-[#FF3366]"
                 />
               </label>
 
-              <label className="flex items-center justify-between text-xs text-[#F3F0FF] cursor-pointer">
+              <label className="min-h-11 flex items-center justify-between gap-3 text-xs text-[#F3F0FF] cursor-pointer">
                 <span>Kujtesë për ditët pjellore (Ovulimin)</span>
                 <input
                   type="checkbox"
                   checked={remindFertile}
                   onChange={e => setRemindFertile(e.target.checked)}
-                  className="w-4 h-4 accent-[#FFB800]"
+                  className="w-6 h-6 shrink-0 accent-[#FFB800]"
                 />
               </label>
 
-              <label className="flex items-center justify-between text-xs text-[#F3F0FF] cursor-pointer">
+              <label className="min-h-11 flex items-center justify-between gap-3 text-xs text-[#F3F0FF] cursor-pointer">
                 <span>Kujtesë ditore për të regjistruar simptomat</span>
                 <input
                   type="checkbox"
                   checked={remindDaily}
                   onChange={e => setRemindDaily(e.target.checked)}
-                  className="w-4 h-4 accent-[#A88BFF]"
+                  className="w-6 h-6 shrink-0 accent-[#A88BFF]"
                 />
               </label>
 
-              <label className="flex items-center justify-between text-xs text-[#F3F0FF] cursor-pointer">
+              <label className="min-h-11 flex items-center justify-between gap-3 text-xs text-[#F3F0FF] cursor-pointer">
                 <span>Kujtesë për pirjen e kontraceptivit / pilulës 💊</span>
                 <input
                   type="checkbox"
                   checked={remindPill}
                   onChange={e => setRemindPill(e.target.checked)}
-                  className="w-4 h-4 accent-emerald-400"
+                  className="w-6 h-6 shrink-0 accent-emerald-400"
                 />
               </label>
 
@@ -414,7 +419,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="flex-1 py-3 rounded-xl bg-[#FF3366] hover:bg-[#FF3366]/90 text-white font-bold text-xs shadow-lg transition cursor-pointer"
+              className="flex-1 py-3 rounded-xl bg-rose-strong hover:bg-rose-strong/90 text-white font-bold text-xs shadow-lg transition cursor-pointer"
             >
               Ruaj Cilësimet
             </button>

@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X, Thermometer, Activity, Heart, Check, Sparkles } from 'lucide-react';
 import { PeriodDay } from '../types';
 import { formatToAlbanianDate } from '../utils/cycle';
+import { currentLabel, symptomLabels } from '../utils/labels';
 
 interface SymptomLogModalProps {
   selectedDateStr: string;
@@ -26,8 +27,8 @@ const MOOD_OPTIONS = [
 const PHYSICAL_SYMPTOMS = [
   'Dhimbje koke',
   'Fryrje barku',
-  'Dhimbje menstruale (Cramps)',
-  'Puchrra (Acne)',
+  'Dhimbje menstruale',
+  'Puçrra (akne)',
   'Dhimbje shpine',
   'Përzierje',
   'Lodhje fizike',
@@ -38,10 +39,10 @@ const PHYSICAL_SYMPTOMS = [
 
 const CERVICAL_MUCUS_OPTIONS = [
   'Nuk ka',
-  'Me lëng (Watery)',
-  'Krem (Creamy)',
-  'E bardhë veze (Egg white / Fertile)',
-  'E trashë (Sticky)'
+  'I lëngshëm',
+  'Kremoz',
+  'Si e bardha e vezës (pjellor)',
+  'Ngjitës'
 ];
 
 export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
@@ -53,15 +54,12 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
   const [flow, setFlow] = useState(existingLog?.flow ?? 0);
   const [pain, setPain] = useState(existingLog?.pain ?? 0);
   const [mood, setMood] = useState(existingLog?.mood ?? '');
-  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(() => {
-    if (!existingLog?.symptoms) return [];
-    return existingLog.symptoms.split(',').map(s => s.trim()).filter(Boolean);
-  });
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(() => symptomLabels(existingLog?.symptoms ?? ''));
   const [notes, setNotes] = useState(existingLog?.notes ?? '');
 
   // Biomarkers
   const [bbtTemp, setBbtTemp] = useState<string>(existingLog?.bbtTemp ?? '');
-  const [cervicalMucus, setCervicalMucus] = useState<string>(existingLog?.cervicalMucus || '');
+  const [cervicalMucus, setCervicalMucus] = useState<string>(currentLabel(existingLog?.cervicalMucus ?? ''));
   const [sexualActivity, setSexualActivity] = useState<string>(existingLog?.sexualActivity ?? '');
   const [ovulationTest, setOvulationTest] = useState<string>(existingLog?.ovulationTest ?? '');
 
@@ -97,7 +95,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
   const baseline=useRef<PeriodDay|null>(existingLog ? {...existingLog} : null);
   const [latest,setLatest]=useState<{log:PeriodDay|null}|null>(null);
   const loadLatest=()=>{try{setLatest({log:loadPeriodDays().find(d=>d.dateString===selectedDateStr)??null});}catch{setLatest(null);setSaveError('Të dhënat e ruajtura nuk u lexuan. Shënimet tuaja mbeten këtu.');}};
-  const adoptLatest=()=>{if(!latest)return;const log=latest.log;baseline.current=log?{...log}:null;setFlow(log?.flow??0);setPain(log?.pain??0);setMood(log?.mood??'');setSelectedSymptoms(log?.symptoms.split(',').map(s=>s.trim()).filter(Boolean)??[]);setNotes(log?.notes??'');setBbtTemp(log?.bbtTemp??'');setCervicalMucus(log?.cervicalMucus??'');setSexualActivity(log?.sexualActivity??'');setOvulationTest(log?.ovulationTest??'');setLatest(null);setSaveError('');};
+  const adoptLatest=()=>{if(!latest)return;const log=latest.log;baseline.current=log?{...log}:null;setFlow(log?.flow??0);setPain(log?.pain??0);setMood(log?.mood??'');setSelectedSymptoms(symptomLabels(log?.symptoms??''));setNotes(log?.notes??'');setBbtTemp(log?.bbtTemp??'');setCervicalMucus(currentLabel(log?.cervicalMucus??''));setSexualActivity(log?.sexualActivity??'');setOvulationTest(log?.ovulationTest??'');setLatest(null);setSaveError('');};
   const [saveError,setSaveError]=useState('');
   const [saving,setSaving]=useState(false);
   const handleSave = async () => {
@@ -128,9 +126,9 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between mb-3 pb-3 border-b border-white/10">
             <div>
-              <h2 id="daily-entry-title" className="font-extrabold text-base text-white flex items-center gap-2">
+              <h2 id="daily-entry-title" className="font-extrabold text-base text-white flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>Regjistrimi i Ditës</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF3366]/20 text-[#FF3366]">
+                <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-[#FF3366]/20 text-[#FF7096]">
                   Ruhet me butonin poshtë
                 </span>
               </h2>
@@ -140,7 +138,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
             </div>
             <button
               disabled={saving} aria-label="Mbyll regjistrimin ditor" onClick={requestClose}
-              className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer"
+              className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-[#AFA7CD] hover:text-white transition cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -152,7 +150,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               onClick={() => setActiveTab('BASIC')}
               className={`flex-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === 'BASIC'
-                  ? 'bg-[#FF3366] text-white shadow-md'
+                  ? 'bg-rose-strong text-white shadow-md'
                   : 'text-[#AFA7CD] hover:text-white'
               }`}
             >
@@ -162,11 +160,11 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               onClick={() => setActiveTab('BIOMARKERS')}
               className={`flex-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === 'BIOMARKERS'
-                  ? 'bg-[#A88BFF] text-white shadow-md'
+                  ? 'bg-lilac-strong text-white shadow-md'
                   : 'text-[#AFA7CD] hover:text-white'
               }`}
             >
-              Biomarkuesit & Temperatura (BBT)
+              Biomarkuesit & Temperatura
             </button>
           </div>
 
@@ -190,7 +188,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setFlow(item.val)} aria-pressed={flow === item.val}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         flow === item.val
-                          ? 'bg-[#FF3366] text-white border-transparent shadow-md'
+                          ? 'bg-rose-strong text-white border-transparent shadow-md'
                           : 'bg-white/5 border-white/10 text-[#AFA7CD] hover:bg-white/10'
                       }`}
                     >
@@ -203,7 +201,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               {/* Pain Selector */}
               <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-xs font-bold text-white">
-                  Niveli i Dhimbjes (Cramps)
+                  Niveli i Dhimbjes
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {[
@@ -218,7 +216,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setPain(item.val)} aria-pressed={pain === item.val}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         pain === item.val
-                          ? 'bg-[#A88BFF] text-white border-transparent shadow-md'
+                          ? 'bg-lilac-strong text-white border-transparent shadow-md'
                           : 'bg-white/5 border-white/10 text-[#AFA7CD] hover:bg-white/10'
                       }`}
                     >
@@ -266,7 +264,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                         onClick={() => toggleSymptom(sym)}
                         className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           isSel
-                            ? 'bg-[#FF3366]/20 border-[#FF3366] text-[#FF3366] font-bold'
+                            ? 'bg-[#FF3366]/20 border-[#FF3366] text-[#FF7096] font-bold'
                             : 'bg-white/5 border-white/10 text-[#AFA7CD] hover:bg-white/10'
                         }`}
                       >
@@ -287,7 +285,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                   onChange={e => setNotes(e.target.value)}
                   placeholder="Shkruani çdo detaj ose ndjesi tjetër..."
                   rows={2}
-                  className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+                  className="w-full p-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
                 />
               </div>
             </div>
@@ -299,9 +297,9 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                 <div className="flex items-center justify-between">
                   <label htmlFor="daily-temperature" className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Thermometer className="w-4 h-4 text-[#00D2FF]" />
-                    Temperatura Bazale e Trupit (BBT °C)
+                    Temperatura Bazale e Trupit (°C)
                   </label>
-                  <span className="font-extrabold text-sm text-[#00D2FF]">{bbtTemp ? `${bbtTemp} °C` : 'Pa shënuar'}</span>
+                  <span className="shrink-0 font-extrabold text-sm text-[#00D2FF]">{bbtTemp ? `${bbtTemp} °C` : 'Pa shënuar'}</span>
                 </div>
                 <input
                   id="daily-temperature" type="number"
@@ -310,7 +308,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                   max="40.0"
                   value={bbtTemp}
                   onChange={e => setBbtTemp(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-xs font-bold focus:outline-none focus:border-[#00D2FF]"
+                  className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-sm font-bold focus:outline-none focus:border-[#00D2FF]"
                 />
               </div>
 
@@ -354,7 +352,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setSexualActivity(item.id)} aria-pressed={sexualActivity === item.id}
                       className={`py-2 px-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         sexualActivity === item.id
-                          ? 'bg-[#FF3366] text-white border-transparent shadow-md'
+                          ? 'bg-rose-strong text-white border-transparent shadow-md'
                           : 'bg-white/5 border-white/10 text-[#AFA7CD] hover:bg-white/10'
                       }`}
                     >
@@ -367,7 +365,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               {/* Ovulation Test Kit Result */}
               <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-xs font-bold text-white">
-                  Testi i Ovulimit (LH Kit)
+                  Testi i Ovulimit (LH)
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
@@ -395,7 +393,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
         </div>
 
         {saveError && <section className="space-y-2"><p role="alert" className="text-rose-200 text-sm">{saveError}</p><button type="button" onClick={loadLatest} className="min-h-[44px] p-3 rounded-xl bg-white/10">Shfaq versionin e ruajtur pa ndryshuar shënimet</button></section>}
-        {latest && <section role="region" aria-label="Versioni i ruajtur" className="space-y-2 p-3 border border-white/20 rounded-xl"><p role="status">Shënimet në formular nuk kanë ndryshuar.</p>{latest.log ? <dl>{Object.entries({Fluksi:latest.log.flow,Dhimbja:latest.log.pain,Humori:latest.log.mood,Simptomat:latest.log.symptoms,Shënimet:latest.log.notes,Temperatura:latest.log.bbtTemp,Mukusi:latest.log.cervicalMucus,Aktiviteti:latest.log.sexualActivity,Testi:latest.log.ovulationTest}).map(([label,value])=><div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap break-words">{value??'Pa shënuar'}</dd></div>)}</dl>:<p>Nuk ka regjistrim të ruajtur për këtë ditë.</p>}<button type="button" onClick={adoptLatest} className="min-h-[44px] p-3 rounded-xl bg-white/10">Zëvendëso shënimet e formularit me versionin e ruajtur</button></section>}
+        {latest && <section role="region" aria-label="Versioni i ruajtur" className="space-y-2 p-3 border border-white/20 rounded-xl"><p role="status">Shënimet në formular nuk kanë ndryshuar.</p>{latest.log ? <dl>{Object.entries({Fluksi:latest.log.flow,Dhimbja:latest.log.pain,Humori:latest.log.mood,Simptomat:symptomLabels(latest.log.symptoms).join(', '),Shënimet:latest.log.notes,Temperatura:latest.log.bbtTemp,Mukusi:latest.log.cervicalMucus&&currentLabel(latest.log.cervicalMucus),Aktiviteti:latest.log.sexualActivity,Testi:latest.log.ovulationTest}).map(([label,value])=><div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap break-words">{value??'Pa shënuar'}</dd></div>)}</dl>:<p>Nuk ka regjistrim të ruajtur për këtë ditë.</p>}<button type="button" onClick={adoptLatest} className="min-h-[44px] p-3 rounded-xl bg-white/10">Zëvendëso shënimet e formularit me versionin e ruajtur</button></section>}
         {/* Buttons */}
         <div className="flex gap-3 pt-4 border-t border-white/10 mt-2">
           <button
@@ -408,9 +406,9 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
           <button
             type="button"
             disabled={saving} onClick={handleSave}
-            className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] to-[#A88BFF] text-white font-extrabold text-xs shadow-lg transition cursor-pointer"
+            className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-rose-strong to-lilac-strong text-white font-extrabold text-xs shadow-lg transition cursor-pointer"
           >
-            {saving ? 'Duke ruajtur…' : 'Ruaj Logun Ditore ✨'}
+            {saving ? 'Duke ruajtur…' : 'Ruaj Ditën ✨'}
           </button>
         </div>
       </fieldset>

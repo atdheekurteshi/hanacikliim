@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, BarChart3, Trash2, Activity, Heart, Smile, FileText, Download } from 'lucide-react';
 import { DitariSubTab, PeriodDay } from '../types';
 import { formatToAlbanianDate } from '../utils/cycle';
+import { symptomLabels } from '../utils/labels';
 
 interface DitariViewProps {
   periodDays: PeriodDay[];
@@ -25,14 +26,9 @@ export const DitariView: React.FC<DitariViewProps> = ({
   // Symptom frequency
   const symptomCounts: Record<string, number> = {};
   periodDays.forEach(d => {
-    if (d.symptoms) {
-      d.symptoms.split(',').forEach(s => {
-        const trimmed = s.trim();
-        if (trimmed) {
-          symptomCounts[trimmed] = (symptomCounts[trimmed] || 0) + 1;
-        }
-      });
-    }
+    symptomLabels(d.symptoms).forEach(symptom => {
+      symptomCounts[symptom] = (symptomCounts[symptom] || 0) + 1;
+    });
   });
 
   const sortedSymptoms = Object.entries(symptomCounts).sort((a, b) => b[1] - a[1]);
@@ -54,14 +50,14 @@ export const DitariView: React.FC<DitariViewProps> = ({
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-4 pb-24 space-y-4">
       {/* Header with Export Action */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold text-white">Ditari dhe Statistikat</h1>
         {onOpenDoctorReport && (
           <button
             type="button"
             aria-haspopup="dialog"
             onClick={event => onOpenDoctorReport(event.currentTarget)}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#A88BFF] to-[#FF3366] text-white font-bold text-xs flex items-center gap-1.5 shadow-md hover:opacity-90 transition cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-lilac-strong to-rose-strong text-white font-bold text-xs flex items-center gap-1.5 shadow-md hover:opacity-90 transition cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Raport për Mjekun</span>
@@ -75,11 +71,11 @@ export const DitariView: React.FC<DitariViewProps> = ({
           onClick={() => setActiveSubTab('LISTA')}
           className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer ${
             activeSubTab === 'LISTA'
-              ? 'bg-[#FF3366] text-white shadow-md'
+              ? 'bg-rose-strong text-white shadow-md'
               : 'text-[#AFA7CD] hover:text-white'
           }`}
         >
-          <BookOpen className="w-4 h-4" />
+          <BookOpen className="w-4 h-4 shrink-0" />
           <span>Regjistrimet</span>
         </button>
 
@@ -87,11 +83,11 @@ export const DitariView: React.FC<DitariViewProps> = ({
           onClick={() => setActiveSubTab('STATISTIKAT')}
           className={`flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer ${
             activeSubTab === 'STATISTIKAT'
-              ? 'bg-[#FF3366] text-white shadow-md'
+              ? 'bg-rose-strong text-white shadow-md'
               : 'text-[#AFA7CD] hover:text-white'
           }`}
         >
-          <BarChart3 className="w-4 h-4" />
+          <BarChart3 className="w-4 h-4 shrink-0" />
           <span>Statistikat Inteligjente</span>
         </button>
       </div>
@@ -123,8 +119,8 @@ export const DitariView: React.FC<DitariViewProps> = ({
                   <button
                     aria-haspopup="dialog"
                     onClick={() => onDeleteLog(log)}
-                    aria-label={`Fshij logun: ${formatToAlbanianDate(log.dateString)}`}
-                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
+                    aria-label={`Fshij regjistrimin: ${formatToAlbanianDate(log.dateString)}`}
+                    className="w-11 h-11 flex items-center justify-center rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
                     title="Fshij"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -133,7 +129,7 @@ export const DitariView: React.FC<DitariViewProps> = ({
 
                 <div className="flex flex-wrap gap-2 mb-2">
                   {log.flow > 0 && (
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FF3366]/15 text-[#FF3366] text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FF3366]/15 text-[#FF7096] text-xs font-bold">
                       Fluksi: {getFlowName(log.flow)}
                     </span>
                   )}
@@ -149,18 +145,18 @@ export const DitariView: React.FC<DitariViewProps> = ({
                   )}
                   {log.bbtTemp && (
                     <span className="px-2.5 py-1 rounded-lg bg-[#00D2FF]/15 text-[#00D2FF] text-xs font-bold">
-                      BBT: {log.bbtTemp} °C
+                      Temperatura bazale: {log.bbtTemp} °C
                     </span>
                   )}
                 </div>
 
                 {log.symptoms && (
                   <div className="mt-2">
-                    <span className="block text-[10px] text-[#AFA7CD] mb-1">Simptomat:</span>
+                    <span className="block text-xs text-[#AFA7CD] mb-1">Simptomat:</span>
                     <div className="flex flex-wrap gap-1">
-                      {log.symptoms.split(',').map((s, idx) => (
-                        <span key={idx} className="px-2 py-0.5 rounded-md bg-white/5 text-[#AFA7CD] text-[11px]">
-                          {s.trim()}
+                      {symptomLabels(log.symptoms).map((s, idx) => (
+                        <span key={idx} className="px-2 py-0.5 rounded-md bg-white/5 text-[#AFA7CD] text-xs">
+                          {s}
                         </span>
                       ))}
                     </div>
@@ -188,17 +184,17 @@ export const DitariView: React.FC<DitariViewProps> = ({
               className="w-full glass-card rounded-3xl p-4 border border-[#A88BFF]/40 bg-gradient-to-r from-[#A88BFF]/20 via-[#FF3366]/15 to-transparent shadow-xl flex items-center justify-between text-left cursor-pointer group hover:border-[#A88BFF] transition-all"
             >
               <span className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#A88BFF] to-[#FF3366] flex items-center justify-center text-white shadow-md">
+                <span className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-tr from-lilac-strong to-rose-strong flex items-center justify-center text-white shadow-md">
                   <FileText aria-hidden="true" className="w-5 h-5" />
                 </span>
                 <span>
                   <span className="block font-extrabold text-xs text-white">Gjenero Raportin Mjekësor (PDF)</span>
-                  <span className="block text-[11px] text-[#AFA7CD] mt-0.5">
+                  <span className="block text-xs text-[#AFA7CD] mt-0.5">
                     Gati për t’ia treguar mjekut apo ginekologut tuaj
                   </span>
                 </span>
               </span>
-              <span aria-hidden="true" className="text-xs font-bold text-[#A88BFF] group-hover:translate-x-1 transition-transform">
+              <span aria-hidden="true" className="shrink-0 text-xs font-bold text-[#A88BFF] group-hover:translate-x-1 transition-transform">
                 Krijo →
               </span>
             </button>
@@ -208,20 +204,20 @@ export const DitariView: React.FC<DitariViewProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div className="glass-card rounded-2xl p-4 border border-white/10">
               <span className="text-xs text-[#AFA7CD] block mb-1 flex items-center gap-1">
-                <Activity className="w-3.5 h-3.5 text-[#FF3366]" />
+                <Activity className="w-3.5 h-3.5 text-[#FF7096]" />
                 Ditë të Regjistruara
               </span>
               <span className="font-black text-2xl text-white">{totalLoggedDays}</span>
-              <span className="text-[10px] text-[#AFA7CD] block mt-0.5">gjithsej në ditar</span>
+              <span className="text-xs text-[#AFA7CD] block mt-0.5">gjithsej në ditar</span>
             </div>
 
             <div className="glass-card rounded-2xl p-4 border border-white/10">
               <span className="text-xs text-[#AFA7CD] block mb-1 flex items-center gap-1">
                 <Heart className="w-3.5 h-3.5 text-rose-400" />
-                Ditë me Bleeding
+                Ditë me rrjedhje
               </span>
-              <span className="font-black text-2xl text-[#FF3366]">{bleedingDays}</span>
-              <span className="text-[10px] text-[#AFA7CD] block mt-0.5">fluks i regjistruar</span>
+              <span className="font-black text-2xl text-[#FF7096]">{bleedingDays}</span>
+              <span className="text-xs text-[#AFA7CD] block mt-0.5">fluks i regjistruar</span>
             </div>
 
             <div className="glass-card rounded-2xl p-4 border border-white/10">
@@ -230,13 +226,13 @@ export const DitariView: React.FC<DitariViewProps> = ({
                 Mesatarja e Dhimbjes
               </span>
               <span className="font-black text-2xl text-[#A88BFF]">{avgPain} / 3</span>
-              <span className="text-[10px] text-[#AFA7CD] block mt-0.5">intensiteti mesatar</span>
+              <span className="text-xs text-[#AFA7CD] block mt-0.5">intensiteti mesatar</span>
             </div>
 
             <div className="glass-card rounded-2xl p-4 border border-white/10">
               <span className="text-xs text-[#AFA7CD] block mb-1">Rregullsia e Ciklit</span>
               <span className="font-black text-2xl text-emerald-400">Pikë e Lartë</span>
-              <span className="text-[10px] text-[#AFA7CD] block mt-0.5">bazuar në të dhëna</span>
+              <span className="text-xs text-[#AFA7CD] block mt-0.5">bazuar në të dhëna</span>
             </div>
           </div>
 
@@ -255,7 +251,7 @@ export const DitariView: React.FC<DitariViewProps> = ({
               <div className="space-y-3 pt-2">
                 {recentChartLogs.map(l => (
                   <div key={l.dateString} className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-[#AFA7CD]">
+                    <div className="flex justify-between text-xs text-[#AFA7CD]">
                       <span>{formatToAlbanianDate(l.dateString)}</span>
                       <span>Fluksi: {l.flow}/3 | Dhimbja: {l.pain}/3</span>
                     </div>
@@ -273,7 +269,7 @@ export const DitariView: React.FC<DitariViewProps> = ({
                   </div>
                 ))}
 
-                <div className="flex items-center justify-center gap-4 text-[10px] text-[#AFA7CD] pt-2">
+                <div className="flex items-center justify-center gap-4 text-xs text-[#AFA7CD] pt-2">
                   <span className="flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#FF3366]" />
                     Fluksi

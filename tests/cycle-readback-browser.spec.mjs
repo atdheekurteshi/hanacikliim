@@ -17,7 +17,7 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
         };
       });
       await page.goto(process.env.HENA_PREVIEW_URL || 'http://127.0.0.1:4174');
-      const start = page.getByLabel('Data e fillimit (VVVV-MM-DD)', {exact: true});
+      const start = page.getByLabel('Data e fillimit', {exact: true});
       const end = page.getByLabel('Data e mbarimit (opsionale, lini bosh nëse vazhdon)', {exact: true});
       const history = page.getByRole('heading', {name: 'Ciklet e Regjistruara', exact: true});
       const edit = page.getByTitle('Ndrysho', {exact: true});

@@ -147,7 +147,7 @@ export function App() {
   const handleDeletePeriodDay = (reviewed: PeriodDay) => {
     try {
       setPeriodDays(deletePeriodDay(reviewed.dateString, reviewed));
-      showToast('Log-u u fshi me sukses.');
+      showToast('Regjistrimi u fshi me sukses.');
     } catch (error) {
       if (!(error instanceof DailyEntryConflict)) throw error;
       setPeriodDays(loadPeriodDays());
@@ -194,7 +194,7 @@ export function App() {
 
   const privacyDeleted=()=>{setShowSettingsModal(false);setDoctorReportOpener(null);setCurrentTab('SOT');reloadSavedData();};
   const privacyDeletionError=()=>setStorageError('Fshirja lokale nuk u konfirmua. Shkruani FSHI përsëri për ta përfunduar; mos vazhdoni regjistrimin.');
-  if (storageError) return <main className="min-h-screen bg-[#0D0A1A] text-white p-8"><h1>Hëna · Ruajtja lokale</h1><p role="alert">{storageError}</p><p>Asnjë rivendosje automatike. Shënimet ruhen lokalisht pa enkriptim nga aplikacioni.</p><button onClick={reloadSavedData}>Ringarko të dhënat e ruajtura</button><PrivacyControls onDeleted={privacyDeleted} onDeletionError={privacyDeletionError}/></main>;
+  if (storageError) return <main className="min-h-screen bg-[#0D0A1A] text-white p-8"><h1>Hëna · Ruajtja lokale</h1><p role="alert">{storageError}</p><p>Asnjë rivendosje automatike. Shënimet ruhen lokalisht pa enkriptim nga aplikacioni.</p><button onClick={reloadSavedData}>Ringarko të dhënat e ruajtura</button><PrivacyControls canExport={!isLocked} onDeleted={privacyDeleted} onDeletionError={privacyDeletionError}/></main>;
   if (!loaded) return <p role="status">Duke ngarkuar të dhënat …</p>;
 
   if (isLocked) {
@@ -202,6 +202,8 @@ export function App() {
       <PinLockScreen
         savedPin={settings.pinCode}
         onUnlockSuccess={() => setIsLocked(false)}
+        onDataDeleted={privacyDeleted}
+        onDeletionError={privacyDeletionError}
       />
     );
   }
@@ -210,7 +212,7 @@ export function App() {
     <div className={`min-h-screen bg-[#0D0A1A] text-[#F3F0FF] relative font-sans selection:bg-[#FF3366] selection:text-white ${doctorReportOpener ? 'hena-with-doctor-report' : ''}`}>
       {/* Toast notification overlay */}
       {toastMessage && (
-        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl glass-card border border-[#FF3366]/40 text-white font-bold text-xs shadow-2xl animate-fade-in flex items-center gap-2">
+        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl glass-card border border-[#FF3366]/40 text-white font-bold text-xs shadow-2xl animate-fade-in flex items-center gap-2">
           <span>🌙</span>
           <span>{toastMessage}</span>
         </div>
@@ -244,6 +246,7 @@ export function App() {
         {currentTab === 'KALENDARI' && (
           <KalendariView
             settings={settings}
+            cyclePeriods={cyclePeriods}
             periodDays={periodDays}
             selectedDateStr={selectedDateStr}
             onSelectDate={setSelectedDateStr}
@@ -260,7 +263,7 @@ export function App() {
           />
         )}
 
-        {currentTab === 'KESHILLA' && <KeshillaView />}
+        {currentTab === 'KESHILLA' && <KeshillaView settings={settings} />}
       </main>
 
       {pendingDelete && (

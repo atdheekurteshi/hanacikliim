@@ -1,18 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Delete, RotateCcw } from 'lucide-react';
 import { loadPinAttempts, recordWrongPin, savePinAttempts, verifyPin } from '../utils/pin';
+import { PrivacyControls } from './PrivacyControls';
 
 interface PinLockScreenProps {
   savedPin: string;
   onUnlockSuccess: () => void;
+  onDataDeleted: () => void;
+  onDeletionError: () => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   savedPin,
-  onUnlockSuccess
+  onUnlockSuccess,
+  onDataDeleted,
+  onDeletionError
 }) => {
   const [pinDigits, setPinDigits] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [showHelp, setShowHelp] = useState(false);
 
   const [attempts, setAttempts] = useState(loadPinAttempts());
   const [now, setNow] = useState(Date.now());
@@ -72,8 +78,8 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0A1A] flex flex-col items-center justify-center p-6 text-white">
-      <div className="flex flex-col items-center max-w-sm w-full">
+    <div className="fixed inset-0 z-50 bg-[#0D0A1A] overflow-y-auto p-6 text-white">
+      <div className="min-h-full mx-auto justify-center flex flex-col items-center max-w-sm w-full">
         {/* Logo Icon */}
         <div className="w-16 h-16 rounded-3xl bg-[#FF3366]/20 border border-[#FF3366]/40 flex items-center justify-center text-3xl mb-4 luminous-glow-rose">
           🌙
@@ -150,6 +156,24 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
             <Delete aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
+
+        <button
+          type="button"
+          aria-expanded={showHelp}
+          onClick={() => setShowHelp(shown => !shown)}
+          className="mt-6 px-4 text-sm text-[#AFA7CD] underline cursor-pointer"
+        >
+          E harrova PIN-in
+        </button>
+        {showHelp && (
+          <div className="mt-2 w-full space-y-3">
+            <p className="text-sm leading-relaxed">
+              PIN-i nuk mund të rikthehet dhe Hëna nuk ka një kopje të tij. Nëse nuk ju kujtohet, mënyra e vetme
+              për ta hapur përsëri Hënën është të fshini të dhënat dhe të filloni nga e para.
+            </p>
+            <PrivacyControls canExport={false} onDeleted={onDataDeleted} onDeletionError={onDeletionError} />
+          </div>
+        )}
       </div>
     </div>
   );

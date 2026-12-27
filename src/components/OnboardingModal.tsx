@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
+import { currentLabel } from '../utils/labels';
 import { hashPin } from '../utils/pin';
 
 interface OnboardingModalProps {
@@ -48,9 +49,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [knowsLastPeriod, setKnowsLastPeriod] = useState<boolean>(true);
 
   // Symptoms baseline
-  const [selectedBaselineSymptoms, setSelectedBaselineSymptoms] = useState<string[]>(settings.baselineSymptoms ?? [
-    'Dhimbje menstruale (Cramps)',
-    'Luhatje humori'
+  const [selectedBaselineSymptoms, setSelectedBaselineSymptoms] = useState<string[]>(settings.baselineSymptoms?.map(currentLabel) ?? [
+    'Dhimbje menstruale',
+    'Luhatje humori & PMS'
   ]);
 
   // Security & Reminders
@@ -62,7 +63,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   const [discreetText, setDiscreetText] = useState<string>(settings.discreetText ?? 'Pakoja juaj po arrin! 📦');
 
   const baselineOptions = [
-    'Dhimbje menstruale (Cramps)',
+    'Dhimbje menstruale',
     'Cikël i parregullt',
     'Akne / Ndryshime lëkure',
     'Luhatje humori & PMS',
@@ -117,15 +118,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <div className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-[#A88BFF]/20 blur-3xl pointer-events-none" />
 
         {/* Step Progress Bar */}
-        <div>
+        <div className="min-h-0 overflow-y-auto no-scrollbar relative">
           <div className="flex items-center justify-between mb-4">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#A88BFF]">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-[#A88BFF]">
               Konfigurimi Personal • Hapi {step} nga 5
             </span>
             {onClose && (
               <button
                 onClick={onClose}
-                className="text-xs text-[#AFA7CD] hover:text-white transition"
+                className="shrink-0 pl-3 whitespace-nowrap text-xs text-[#AFA7CD] hover:text-white transition"
               >
                 Mbyll ✕
               </button>
@@ -158,7 +159,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>Protokolli i Privatësisë & Mbrojtjes së të Dhënave</span>
                 </div>
-                <p className="text-[11px] text-[#AFA7CD] leading-relaxed">
+                <p className="text-xs text-[#AFA7CD] leading-relaxed">
                   Shënimet ruhen në këtë shfletues pa enkriptim nga aplikacioni. PIN-i kufizon pamjen, por nuk enkripton të dhënat. Funksionet AI mund të dërgojnë të dhëna te shërbime të jashtme kur përdoren. Përdorni vetëm të dhëna prove deri në përfundimin e kontrollit të privatësisë.
                 </p>
               </div>
@@ -175,7 +176,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     value={username}
                     onChange={e => setUsername(e.target.value)}
                     placeholder="Emri juaj (P.sh. Elena)"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs focus:outline-none focus:border-[#A88BFF]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-[#A88BFF]"
                   />
                 </div>
               </div>
@@ -238,7 +239,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                           <span>{item.title}</span>
                           {isSelected && <Check className="w-4 h-4 text-emerald-400" />}
                         </span>
-                        <span className="block text-[11px] text-[#AFA7CD] mt-0.5">{item.desc}</span>
+                        <span className="block text-xs text-[#AFA7CD] mt-0.5">{item.desc}</span>
                       </span>
                     </button>
                   );
@@ -262,13 +263,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#FF3366]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#FF7096]" />
                       Menstruacionet e fundit:
                     </label>
                     <button
                       type="button"
                       onClick={() => setKnowsLastPeriod(!knowsLastPeriod)}
-                      className="text-[10px] text-[#A88BFF] underline"
+                      className="text-xs text-[#A88BFF] underline"
                     >
                       {knowsLastPeriod ? 'Nuk e mbaj mend' : 'Vendos datën'}
                     </button>
@@ -280,10 +281,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       aria-label="Menstruacionet e fundit"
                       value={lastPeriodStart}
                       onChange={e => setLastPeriodStart(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-xs focus:outline-none focus:border-[#FF3366]"
+                      className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-sm focus:outline-none focus:border-[#FF3366]"
                     />
                   ) : (
-                    <p className="text-[11px] text-[#FFB800] italic">
+                    <p className="text-xs text-[#FFB800] italic">
                       Mos u shqetësoni! Ne do të përdorim një mesatare standarde prej 28 ditësh që mund ta ndryshoni kurdo.
                     </p>
                   )}
@@ -293,7 +294,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-[#AFA7CD]">Gjatësia e ciklit:</span>
-                    <span className="font-extrabold text-[#FF3366] text-sm">{cycleLength} Ditë</span>
+                    <span className="font-extrabold text-[#FF7096] text-sm">{cycleLength} Ditë</span>
                   </div>
                   <input
                     type="range"
@@ -305,7 +306,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onChange={e => setCycleLength(Number(e.target.value))}
                     className="w-full accent-[#FF3366] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#AFA7CD]">
+                  <div className="flex justify-between text-xs text-[#AFA7CD]">
                     <span>20d</span>
                     <span>28d (Standarde)</span>
                     <span>40d</span>
@@ -328,7 +329,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onChange={e => setPeriodLength(Number(e.target.value))}
                     className="w-full accent-[#A88BFF] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-[#AFA7CD]">
+                  <div className="flex justify-between text-xs text-[#AFA7CD]">
                     <span>2d</span>
                     <span>5d (Mesatare)</span>
                     <span>10d</span>
@@ -348,7 +349,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 Zgjidhni simptomat që përjetoni zakonisht që AI t'ju rekomandojë çajra & ushqime kure.
               </p>
 
-              <div className="grid grid-cols-1 gap-2 pt-2 max-h-60 overflow-y-auto no-scrollbar">
+              <div className="grid grid-cols-1 gap-2 pt-2">
                 {baselineOptions.map(sym => {
                   const active = selectedBaselineSymptoms.includes(sym);
                   return (
@@ -390,13 +391,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <Lock className="w-3.5 h-3.5 text-[#A88BFF]" />
                       PIN Mbrojtës (4 shifra)
                     </span>
-                    <input
-                      type="checkbox"
-                      aria-label="PIN Mbrojtës (4 shifra)"
-                      checked={enablePin}
-                      onChange={e => setEnablePin(e.target.checked)}
-                      className="w-4 h-4 accent-[#A88BFF] cursor-pointer"
-                    />
+                    <label className="shrink-0 p-2.5 -my-2.5 -mr-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        aria-label="PIN Mbrojtës (4 shifra)"
+                        checked={enablePin}
+                        onChange={e => setEnablePin(e.target.checked)}
+                        className="w-6 h-6 shrink-0 accent-[#A88BFF] cursor-pointer"
+                      />
+                    </label>
                   </div>
 
                   {enablePin && (
@@ -420,21 +423,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       <EyeOff className="w-3.5 h-3.5 text-[#FFB800]" />
                       Mënyra Diskrete e Njoftimeve
                     </span>
-                    <input
-                      type="checkbox"
-                      aria-label="Mënyra Diskrete e Njoftimeve"
-                      checked={discreetNotifications}
-                      onChange={e => setDiscreetNotifications(e.target.checked)}
-                      className="w-4 h-4 accent-[#FFB800] cursor-pointer"
-                    />
+                    <label className="shrink-0 p-2.5 -my-2.5 -mr-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        aria-label="Mënyra Diskrete e Njoftimeve"
+                        checked={discreetNotifications}
+                        onChange={e => setDiscreetNotifications(e.target.checked)}
+                        className="w-6 h-6 shrink-0 accent-[#FFB800] cursor-pointer"
+                      />
+                    </label>
                   </div>
-                  <p className="text-[10px] text-[#AFA7CD]">
+                  <p className="text-xs text-[#AFA7CD]">
                     Fsheh fjalët "Perioda" apo "Ovulim" nga ekrani i kyçjes së telefonit tuaj.
                   </p>
 
                   {discreetNotifications && (
                     <div className="pt-1">
-                      <label className="text-[10px] text-[#FFB800] font-bold block mb-1">
+                      <label className="text-xs text-[#FFB800] font-bold block mb-1">
                         Teksti diskret në ekran:
                       </label>
                       <input
@@ -442,7 +447,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                         aria-label="Teksti diskret në ekran"
                         value={discreetText}
                         onChange={e => setDiscreetText(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-xs focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-white text-sm focus:outline-none"
                       />
                     </div>
                   )}
@@ -464,7 +469,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         )}
 
         {/* Navigation Actions */}
-        <div className="flex gap-3 pt-6 mt-4 border-t border-white/10">
+        <div className="shrink-0 flex gap-3 pt-4 mt-4 border-t border-white/10">
           {step > 1 && (
             <button
               onClick={() => setStep(step - 1)}
@@ -477,7 +482,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step < 5 ? (
             <button
               onClick={() => setStep(step + 1)}
-              className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] to-[#A88BFF] text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
+              className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-rose-strong to-lilac-strong text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
             >
               <span>Vazhdo</span>
               <ArrowRight className="w-4 h-4" />
@@ -486,7 +491,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             <button
               onClick={handleFinish}
               disabled={!validPin || !!conflict}
-              className="disabled:opacity-50 flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FF3366] via-[#A88BFF] to-[#FFB800] text-white font-extrabold text-xs shadow-xl flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
+              className="disabled:opacity-50 flex-1 py-3 rounded-2xl bg-gradient-to-r from-rose-strong to-lilac-strong text-white font-extrabold text-xs shadow-xl flex items-center justify-center gap-2 hover:opacity-95 transition cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               <span>Përfundo & Hap Hënën</span>

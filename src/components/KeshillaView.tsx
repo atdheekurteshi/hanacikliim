@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { AppSettings } from '../types';
+import { CyclePhase, getPhaseDays } from '../utils/cycle';
 import { HeartPulse, Utensils, Dumbbell, Sparkles, ShieldCheck, Search } from 'lucide-react';
 
 interface AdviceCardData {
-  phaseKey: string;
+  phaseKey: CyclePhase;
   phaseTitle: string;
   phaseEmoji: string;
   colorHex: string;
@@ -16,7 +18,7 @@ interface AdviceCardData {
 const ADVICE_DATA: AdviceCardData[] = [
   {
     phaseKey: 'MENSTRUALE',
-    phaseTitle: 'Faza Menstruale (Ditët 1 - 5)',
+    phaseTitle: 'Faza Menstruale',
     phaseEmoji: '🩸',
     colorHex: '#FF3366',
     overview: 'Nivelet e estrogjenit dhe progesteronit janë në pikën më të ulët. Trupi juaj po harxhon energji për pastrimin e mitrës. Është kohë për t\'i dhënë vetes pushim fizik dhe emocional.',
@@ -44,7 +46,7 @@ const ADVICE_DATA: AdviceCardData[] = [
   },
   {
     phaseKey: 'FOLIKULARE',
-    phaseTitle: 'Faza Folikulare (Ditët 6 - 11)',
+    phaseTitle: 'Faza Folikulare',
     phaseEmoji: '🌸',
     colorHex: '#A88BFF',
     overview: 'Estrogjeni nis të rritet shpejt. Energjia, fokusimi mendor dhe motivimi tuaj shtohen çdo ditë. Faza më e mirë për të nisur projekte të reja!',
@@ -71,7 +73,7 @@ const ADVICE_DATA: AdviceCardData[] = [
   },
   {
     phaseKey: 'OVULUESE',
-    phaseTitle: 'Faza Ovuluese (Ditët 12 - 16)',
+    phaseTitle: 'Faza Ovuluese',
     phaseEmoji: '✨',
     colorHex: '#FFB800',
     overview: 'Piku i fertilitetit, estrogjenit dhe testosteronit! Keni vetëbesim maksimal, lëkurë rrezatuese dhe energji të lartë. Ditët më pjellore të ciklit.',
@@ -98,7 +100,7 @@ const ADVICE_DATA: AdviceCardData[] = [
   },
   {
     phaseKey: 'LUTEALE',
-    phaseTitle: 'Faza Luteale (Ditët 17 - 28)',
+    phaseTitle: 'Faza Luteale',
     phaseEmoji: '🌙',
     colorHex: '#FF66B2',
     overview: 'Nivel i lartë i progesteronit. Metabolizmi shpejtohet paksa, ndërsa energjia zbret gradualisht. Mund të shfaqen shenjat e PMS.',
@@ -125,7 +127,12 @@ const ADVICE_DATA: AdviceCardData[] = [
   }
 ];
 
-export const KeshillaView: React.FC = () => {
+export const KeshillaView: React.FC<{ settings: AppSettings }> = ({ settings }) => {
+  const phaseDays = getPhaseDays(settings.cycleLength, settings.periodLength);
+  const titleWithDays = (card: AdviceCardData) => {
+    const days = phaseDays[card.phaseKey];
+    return days ? `${card.phaseTitle} (Ditët ${days.first} - ${days.last})` : card.phaseTitle;
+  };
   const [selectedCategory, setSelectedCategory] = useState('TGJITHA');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -137,7 +144,7 @@ export const KeshillaView: React.FC = () => {
 
     const q = searchQuery.toLowerCase();
     const matchOverview = item.overview.toLowerCase().includes(q);
-    const matchTitle = item.phaseTitle.toLowerCase().includes(q);
+    const matchTitle = titleWithDays(item).toLowerCase().includes(q);
     const matchNutrition = item.nutrition.some(n => n.toLowerCase().includes(q));
     const matchExercise = item.exercise.some(e => e.toLowerCase().includes(q));
     const matchSelfCare = item.selfCare.some(s => s.toLowerCase().includes(q));
@@ -165,7 +172,7 @@ export const KeshillaView: React.FC = () => {
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Kërko këshilla (p.sh. dhimbje, joga, çaj, magnez)..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-card bg-white/5 border border-white/10 text-white text-xs placeholder-[#AFA7CD]/70 focus:outline-none focus:border-[#FF3366] transition"
+          className="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-card bg-white/5 border border-white/10 text-white text-sm placeholder-[#AFA7CD]/70 focus:outline-none focus:border-[#FF3366] transition"
         />
         {searchQuery && (
           <button
@@ -191,7 +198,7 @@ export const KeshillaView: React.FC = () => {
             onClick={() => setSelectedCategory(cat.key)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               selectedCategory === cat.key
-                ? 'bg-[#FF3366] text-white shadow-md'
+                ? 'bg-rose-strong text-white shadow-md'
                 : 'glass-card border-white/10 text-[#AFA7CD] hover:text-white'
             }`}
           >
@@ -226,12 +233,12 @@ export const KeshillaView: React.FC = () => {
                 {card.phaseEmoji}
               </span>
               <h2 className="font-bold text-base text-white">
-                {card.phaseTitle}
+                {titleWithDays(card)}
               </h2>
             </div>
 
             {/* Overview */}
-            <p className="text-xs text-[#AFA7CD] leading-relaxed mb-4 bg-white/5 p-3 rounded-2xl">
+            <p className="text-sm text-[#AFA7CD] leading-relaxed mb-4 bg-white/5 p-3 rounded-2xl">
               {card.overview}
             </p>
 
@@ -245,7 +252,7 @@ export const KeshillaView: React.FC = () => {
                 </h3>
                 <ul className="space-y-1.5 pl-2">
                   {card.nutrition.map((item, idx) => (
-                    <li key={idx} className="text-xs text-[#F3F0FF] flex items-start gap-2">
+                    <li key={idx} className="text-sm text-[#F3F0FF] flex items-start gap-2">
                       <span className="text-[#FFB800]">•</span>
                       <span>{item}</span>
                     </li>
@@ -261,7 +268,7 @@ export const KeshillaView: React.FC = () => {
                 </h3>
                 <ul className="space-y-1.5 pl-2">
                   {card.exercise.map((item, idx) => (
-                    <li key={idx} className="text-xs text-[#F3F0FF] flex items-start gap-2">
+                    <li key={idx} className="text-sm text-[#F3F0FF] flex items-start gap-2">
                       <span className="text-[#A88BFF]">•</span>
                       <span>{item}</span>
                     </li>
@@ -272,13 +279,13 @@ export const KeshillaView: React.FC = () => {
               {/* Self-care */}
               <div>
                 <h3 className="font-bold text-xs text-white mb-2 flex items-center gap-2">
-                  <HeartPulse className="w-3.5 h-3.5 text-[#FF3366]" />
+                  <HeartPulse className="w-3.5 h-3.5 text-[#FF7096]" />
                   <span>Vetëkujdesi & Mirëqenia</span>
                 </h3>
                 <ul className="space-y-1.5 pl-2">
                   {card.selfCare.map((item, idx) => (
-                    <li key={idx} className="text-xs text-[#F3F0FF] flex items-start gap-2">
-                      <span className="text-[#FF3366]">•</span>
+                    <li key={idx} className="text-sm text-[#F3F0FF] flex items-start gap-2">
+                      <span className="text-[#FF7096]">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -293,7 +300,7 @@ export const KeshillaView: React.FC = () => {
                 </h3>
                 <ul className="space-y-1.5 pl-2">
                   {card.hygiene.map((item, idx) => (
-                    <li key={idx} className="text-xs text-[#F3F0FF] flex items-start gap-2">
+                    <li key={idx} className="text-sm text-[#F3F0FF] flex items-start gap-2">
                       <span className="text-emerald-400">•</span>
                       <span>{item}</span>
                     </li>

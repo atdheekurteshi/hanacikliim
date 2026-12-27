@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  /* Reading sizes: 16 px for running text, 14 px for labels, 12 px only where space is fixed. */
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.45;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.2;
+
+  /* The brand pink and lilac are too light behind white text. These reach 4.5:1. */
+  --color-rose-strong: #D81B52;
+  --color-lilac-strong: #7650E0;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -7,6 +21,12 @@
     color: #F3F0FF;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Comfortable touch targets. Calendar days set their own size. */
+  button,
+  input:not([type='checkbox'], [type='radio'], [type='file']) {
+    min-height: 2.75rem;
   }
 
   h1, h2, h3, h4, h5, h6, .font-serif-display, .font-display {

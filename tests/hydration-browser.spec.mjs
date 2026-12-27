@@ -111,7 +111,7 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       });
       await page.goto(process.env.HENA_PREVIEW_URL || 'http://127.0.0.1:4174');
       await page.getByRole('button', {name: 'Cilësimet', exact: true}).click();
-      await page.getByRole('button', {name: 'Hap Onboarding', exact: true}).click();
+      await page.getByRole('button', {name: 'Hap konfigurimin', exact: true}).click();
       const name = page.getByPlaceholder('Emri juaj (P.sh. Elena)');
       const next = page.getByRole('button', {name: 'Vazhdo', exact: true});
       const back = page.getByRole('button', {name: 'Mbrapa', exact: true});
