@@ -168,7 +168,7 @@ export const KalendariView: React.FC<KalendariViewProps> = ({
                 {/* Indicator dots */}
                 <div className="flex items-center gap-0.5 mt-0.5">
                   {loggedDay && loggedDay.symptoms && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#A88BFF]" />
+                    <span className={`w-1.5 h-1.5 rounded-full ${dayStyle === DAY_STYLES.recorded ? 'bg-white' : 'bg-[#A88BFF]'}`} />
                   )}
                 </div>
               </button>

@@ -26,7 +26,7 @@ class CycleDeleteSource(unittest.TestCase):
         self.assertNotIn('viewModelScope.launch',body)
 
     def test_delete_icon_only_captures_target_without_clearing_editor(self):
-        icon=self.ui.split('// Delete icon/button',1)[1].split('modifier = Modifier.size(32.dp)',1)[0]
+        icon=self.ui.split('// Delete icon/button',1)[1].split('contentDescription = "Fshij ciklin"',1)[0]
         self.assertIn('deleteTarget = cycle',icon)
         self.assertNotIn('viewModel.deleteCyclePeriod',icon)
         self.assertNotIn('editingCycleId = null',icon)
@@ -52,7 +52,7 @@ class CycleDeleteSource(unittest.TestCase):
         self.assertIn('finally {\n                            saving = false',failure)
 
     def test_each_open_owns_a_new_attempt_even_for_same_row_instance(self):
-        icon=self.ui.split('// Delete icon/button',1)[1].split('modifier = Modifier.size(32.dp)',1)[0]
+        icon=self.ui.split('// Delete icon/button',1)[1].split('contentDescription = "Fshij ciklin"',1)[0]
         self.assertLess(icon.index('deleteEpoch += 1'),icon.index('deleteTarget = cycle'))
         modal=self.ui.split('deleteTarget?.let { target ->',1)[1]
         self.assertIn('val targetEpoch = deleteEpoch',modal)

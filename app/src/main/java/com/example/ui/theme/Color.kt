@@ -17,6 +17,10 @@ val BlossomGoldGlow = Color(0x33FFB800)
 val BubblegumPink = Color(0xFFFF66B2) // Pastel orchid bubblegum (Luteal)
 val BubblegumPinkGlow = Color(0x33FF66B2)
 
+// Behind white text, where the accents above are too light (4.5:1 or more)
+val CrimsonRoseStrong = Color(0xFFD81B52)
+val TwilightPurpleStrong = Color(0xFF7650E0)
+
 // Water & Vitality Accents
 val AquaHydrate = Color(0xFF00D2FF) // Electric cyan water fill
 val AquaHydrateGlow = Color(0x3300D2FF)
