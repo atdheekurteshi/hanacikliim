@@ -1,4 +1,4 @@
-import { AppSettings, CycleState } from '../types';
+import { AppSettings, CyclePeriod, CycleState } from '../types';
 
 export const ALBANIAN_DAYS: Record<number, string> = {
   1: 'E Hënë',
@@ -96,6 +96,47 @@ export function differenceInDays(dateLeft: Date, dateRight: Date): number {
   return Math.floor((utc1 - utc2) / (1000 * 60 * 60 * 24));
 }
 
+export type CyclePhase = 'MENSTRUALE' | 'FOLIKULARE' | 'OVULUESE' | 'LUTEALE';
+type DayRange = { first: number; last: number };
+
+/** First and last cycle day of each phase. A phase with no days of its own is null. */
+export function getPhaseDays(cycleLength: number, periodLength: number): Record<CyclePhase, DayRange | null> {
+  const ovulationDay = cycleLength - 14;
+  const fertileStart = ovulationDay - 3;
+  const fertileEnd = ovulationDay + 1;
+  const range = (first: number, last: number) => (first <= last ? { first, last } : null);
+  return {
+    MENSTRUALE: range(1, periodLength),
+    FOLIKULARE: range(periodLength + 1, fertileStart - 1),
+    OVULUESE: range(Math.max(periodLength + 1, fertileStart), fertileEnd),
+    LUTEALE: range(Math.max(periodLength, fertileEnd) + 1, cycleLength)
+  };
+}
+
+/**
+ * Whether a saved cycle covers this day. One without an end date counts for the usual
+ * period length, and never past today.
+ */
+export function isRecordedPeriodDay(
+  dateStr: string,
+  cycles: CyclePeriod[],
+  periodLength: number,
+  todayStr: string
+): boolean {
+  return cycles.some(cycle => {
+    if (dateStr < cycle.startDateString) return false;
+    if (cycle.endDateString !== null) return dateStr <= cycle.endDateString;
+    const day = differenceInDays(parseISODate(dateStr), parseISODate(cycle.startDateString)) + 1;
+    return day <= periodLength && dateStr <= todayStr;
+  });
+}
+
+/** Days between the starts of consecutive recorded cycles, oldest first. */
+export function getRecordedCycleLengths(cycles: CyclePeriod[]): number[] {
+  const starts = cycles.map(cycle => cycle.startDateString).sort();
+  return starts.slice(1).map((start, i) => differenceInDays(parseISODate(start), parseISODate(starts[i])));
+}
+
 export function getCycleState(selectedDateStr: string, settings: AppSettings): CycleState {
   const lastStartStr = settings.lastPeriodStart;
   const cLen = settings.cycleLength || 28;
@@ -105,7 +146,7 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
     return {
       cycleDay: 0,
       phaseName: 'E pa konfiguruar',
-      phaseDescription: 'Regjistroni datën e fundit të periodave te parametrat.',
+      phaseDescription: 'Shënoni ditën e parë të menstruacioneve të fundit. Pastaj këtu shfaqen dita e ciklit dhe parashikimi.',
       nextPeriodDaysLeft: 0,
       nextPeriodDateFormatted: '-',
       ovulationDayLeft: 0,
@@ -153,22 +194,22 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
   let isFertile = false;
 
   if (cycleDay >= 1 && cycleDay <= pLen) {
-    phaseName = 'Faza Menstruale';
-    phaseDescription = 'Trupi juaj po pastrohet. Çlodhuni, pini çaj të ngrohtë dhe bëni kujdes për higjenën.';
+    phaseName = 'Faza menstruale';
+    phaseDescription = 'Ditët e menstruacioneve. Dhimbjet e lehta dhe lodhja janë të zakonshme; ngrohtësia te barku mund të ndihmojë.';
     colorHex = '#FF3366'; // Crimson Rose
   } else if (cycleDay > pLen && cycleDay < fertileStart) {
-    phaseName = 'Faza Folikulare';
-    phaseDescription = 'Nivelet e estrogjenit po rriten. Ndjeni më shumë energji, përqendrim dhe kreativitet.';
-    colorHex = '#A88BFF'; // Twilight Purple
+    phaseName = 'Faza folikulare';
+    phaseDescription = 'Estrogjeni rritet pas menstruacioneve. Mund të keni më shumë energji se në ditët e para.';
+    colorHex = '#A88BFF'; // Lilac
   } else if (cycleDay >= fertileStart && cycleDay <= fertileEnd) {
-    phaseName = 'Faza Ovuluese';
-    phaseDescription = 'Ditët tuaja më pjellore! Fertilitet i lartë, lëkurë e shndritshme dhe humor i shkëlqyer.';
-    colorHex = '#FFB800'; // Blossom Gold
+    phaseName = 'Faza ovuluese';
+    phaseDescription = 'Sipas datave tuaja, këto janë ditët më pjellore të ciklit. Është vetëm një vlerësim dhe nuk duhet përdorur si kontracepsion.';
+    colorHex = '#FFB800'; // Gold
     isFertile = true;
   } else {
-    phaseName = 'Faza Luteale';
-    phaseDescription = 'Nis rritja e progesteronit. Mund të keni shenja të PMS. Praktikoni vetëkujdesin dhe ngadalësoni ritmin.';
-    colorHex = '#FF66B2'; // Bubblegum Pink
+    phaseName = 'Faza luteale';
+    phaseDescription = 'Progesteroni rritet pas ovulimit. Mund të shfaqen shenja të PMS, si fryrje ose ndryshime humori.';
+    colorHex = '#FF66B2'; // Pink
   }
 
   const daysToNext = cycleDay <= cLen ? cLen - cycleDay + 1 : cLen;

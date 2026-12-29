@@ -22,7 +22,7 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       });
       await page.goto(process.env.HENA_PREVIEW_URL || 'http://127.0.0.1:4174');
       const total = ml => page.getByRole('status').filter({hasText: new RegExp(`^${ml} / 2000 ml$`)});
-      const add = page.getByRole('button', {name: '+250 ml 🥛', exact: true});
+      const add = page.getByRole('button', {name: '+250 ml', exact: true});
 
       await add.dblclick();
       await expect(total(500)).toBeVisible();
@@ -60,8 +60,8 @@ for (const viewport of [{width:1280,height:900},{width:390,height:844}]) {
    },key);
    await page.goto(process.env.HENA_PREVIEW_URL||'http://127.0.0.1:4174');
    const settings=page.getByRole('button',{name:'Cilësimet',exact:true});
-   const save=page.getByRole('button',{name:'Ruaj Cilësimet',exact:true});
-   const name=page.getByPlaceholder('Shkruani emrin tuaj...');
+   const save=page.getByRole('button',{name:'Ruaj cilësimet',exact:true});
+   const name=page.getByPlaceholder('Shkruani emrin tuaj');
    await settings.click();
    await name.fill('My draft');
    await page.evaluate(key=>{
@@ -111,14 +111,14 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       });
       await page.goto(process.env.HENA_PREVIEW_URL || 'http://127.0.0.1:4174');
       await page.getByRole('button', {name: 'Cilësimet', exact: true}).click();
-      await page.getByRole('button', {name: 'Hap Onboarding', exact: true}).click();
-      const name = page.getByPlaceholder('Emri juaj (P.sh. Elena)');
+      await page.getByRole('button', {name: 'Hap konfigurimin', exact: true}).click();
+      const name = page.getByPlaceholder('Emri juaj');
       const next = page.getByRole('button', {name: 'Vazhdo', exact: true});
       const back = page.getByRole('button', {name: 'Mbrapa', exact: true});
-      const finish = page.getByRole('button', {name: 'Përfundo & Hap Hënën', exact: true});
+      const finish = page.getByRole('button', {name: 'Përfundo', exact: true});
       await expect(name).toHaveValue('Saved fixture');
       await name.fill('My retained draft');
-      for (let i = 0; i < 4; i++) await next.click();
+      for (let i = 0; i < 2; i++) await next.click();
       await page.evaluate(() => {
         const key = 'hena_settings';
         const profile = JSON.parse(localStorage.getItem(key));
@@ -129,13 +129,13 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       await finish.focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('alert')).toContainText('Profili ka ndryshuar');
-      for (let i = 0; i < 4; i++) await back.click();
+      for (let i = 0; i < 2; i++) await back.click();
       await expect(name).toHaveValue('My retained draft');
 
       await page.getByRole('button', {name: 'Ringarko profilin dhe hiq draftin', exact: true}).click();
       await expect(name).toHaveValue('Another tab');
       await name.fill('Reviewed retry');
-      for (let i = 0; i < 4; i++) await next.click();
+      for (let i = 0; i < 2; i++) await next.click();
       await finish.click();
       await expect(finish).toHaveCount(0);
       await page.reload();

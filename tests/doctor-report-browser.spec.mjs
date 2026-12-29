@@ -18,7 +18,7 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       });
       await page.goto(process.env.HENA_REPORT_PREVIEW_URL || 'http://127.0.0.1:4174');
       await page.getByRole('button', {name: 'Ditari', exact: true}).click();
-      const opener = page.getByRole('button', {name: 'Raport për Mjekun', exact: true});
+      const opener = page.getByRole('button', {name: 'Raport për mjekun', exact: true});
       await opener.focus();
       await page.keyboard.press('Enter');
 
@@ -49,8 +49,8 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       await expect(printReport).toHaveCount(0);
       await expect(opener).toBeFocused();
 
-      await page.getByRole('button', {name: 'Statistikat Inteligjente'}).click();
-      const statisticsOpener = page.getByRole('button', {name: /Gjenero Raportin Mjekësor/});
+      await page.getByRole('button', {name: 'Statistikat', exact: true}).click();
+      const statisticsOpener = page.getByRole('button', {name: 'Raport për mjekun', exact: true});
       await statisticsOpener.focus();
       await page.keyboard.press('Space');
       await expect(dialog).toBeVisible();
@@ -82,7 +82,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
    });
    await page.goto(process.env.HENA_REPORT_PREVIEW_URL||'http://127.0.0.1:4174');
    await page.getByRole('button',{name:'Ditari',exact:true}).click();
-   const opener=page.getByRole('button',{name:'Raport për Mjekun',exact:true});
+   const opener=page.getByRole('button',{name:'Raport për mjekun',exact:true});
    await opener.press('Enter');
    const dialog=page.getByRole('dialog',{name:'Eksporto raportin për mjekun'});
    const copy=dialog.getByRole('button',{name:'Kopjo tekstin',exact:true});

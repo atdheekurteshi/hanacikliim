@@ -52,9 +52,9 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
     // UI state derived from settings and logs
     val username: StateFlow<String> = repository.allSettings
-        .combine(MutableStateFlow("Vajzë")) { list, _ ->
-            list.firstOrNull { it.key == "username" }?.value ?: "Vajzë"
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Vajzë")
+        .combine(MutableStateFlow("")) { list, _ ->
+            list.firstOrNull { it.key == "username" }?.value?.takeIf { it != "Vajzë" } ?: "" // "Vajzë" was the old default
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
     val cycleLength: StateFlow<Int> = repository.allSettings
         .combine(MutableStateFlow(28)) { list, _ ->
@@ -246,7 +246,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
     fun updateSettings(name: String, cLength: Int, pLength: Int, lastStartStr: String) {
         viewModelScope.launch {
-            repository.insertSetting("username", name.trim().ifEmpty { "Vajzë" })
+            repository.insertSetting("username", name.trim())
             repository.insertSetting("cycle_length", cLength.coerceIn(15, 45).toString())
             repository.insertSetting("period_length", pLength.coerceIn(2, 10).toString())
             if (lastStartStr.isNotEmpty()) {
@@ -324,7 +324,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
             return CycleState(
                 cycleDay = 0,
                 phaseName = "E pa konfiguruar",
-                phaseDescription = "Regjistroni datën e fundit të periodave te parametrat.",
+                phaseDescription = "Shënoni ditën e parë të menstruacioneve të fundit. Pastaj këtu shfaqen dita e ciklit dhe parashikimi.",
                 nextPeriodDaysLeft = 0,
                 nextPeriodDateFormatted = "-",
                 ovulationDayLeft = 0,
@@ -357,25 +357,25 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
         when {
             cycleDay in 1..pLen -> {
-                phaseName = "Faza Menstruale"
-                phaseDescription = "Trupi juaj po pastrohet. Çlodhuni, pini çaj të ngrohtë dhe bëni kujdes për higjenën."
-                colorHex = "#E11D48" // Rose 600
+                phaseName = "Faza menstruale"
+                phaseDescription = "Ditët e menstruacioneve. Dhimbjet e lehta dhe lodhja janë të zakonshme; ngrohtësia te barku mund të ndihmojë."
+                colorHex = "#FF3366"
             }
             cycleDay in (pLen + 1) until fertileStart -> {
-                phaseName = "Faza Folikulare"
-                phaseDescription = "Nivelet e estrogjenit po rriten. Ndjeni më shumë energji, përqendrim dhe kreativitet."
-                colorHex = "#8B5CF6" // Violet 500
+                phaseName = "Faza folikulare"
+                phaseDescription = "Estrogjeni rritet pas menstruacioneve. Mund të keni më shumë energji se në ditët e para."
+                colorHex = "#A88BFF"
             }
             cycleDay in fertileStart..fertileEnd -> {
-                phaseName = "Faza Ovuluese"
-                phaseDescription = "Ditët tuaja më pjellore! Fertilitet i lartë, lëkurë e shndritshme dhe humor i shkëlqyer."
-                colorHex = "#F59E0B" // Amber 500
+                phaseName = "Faza ovuluese"
+                phaseDescription = "Sipas datave tuaja, këto janë ditët më pjellore të ciklit. Është vetëm një vlerësim dhe nuk duhet përdorur si kontracepsion."
+                colorHex = "#FFB800"
                 isFertile = true
             }
             else -> {
-                phaseName = "Faza Luteale"
-                phaseDescription = "Nis rritja e progesteronit. Mund të keni shenja të PMS. Praktikoni vetëkujdesin dhe ngadalësoni ritmin."
-                colorHex = "#EC4899" // Pink 500
+                phaseName = "Faza luteale"
+                phaseDescription = "Progesteroni rritet pas ovulimit. Mund të shfaqen shenja të PMS, si fryrje ose ndryshime humori."
+                colorHex = "#FF66B2"
             }
         }
 

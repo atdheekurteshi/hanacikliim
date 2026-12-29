@@ -8,33 +8,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = CrimsonRose,
-    onPrimary = Color.White,
+    primary = CrimsonRoseSoft,
+    onPrimary = Ink,
     secondary = TwilightPurple,
-    onSecondary = Color.Black,
+    onSecondary = Ink,
     tertiary = BlossomGold,
-    background = MidnightCanvas,
-    onBackground = LightText,
-    surface = CardTwilight,
-    onSurface = LightText,
-    outline = BorderColor,
-    surfaceVariant = Color(0xFF261D3D),
-    onSurfaceVariant = GentleGray
+    background = Ink,
+    onBackground = Paper,
+    surface = Panel,
+    onSurface = Paper,
+    outline = Paper,
+    surfaceContainerHigh = Panel,
+    surfaceContainerHighest = PanelRaised,
+    surfaceVariant = PanelRaised,
+    onSurfaceVariant = MutedOnDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = CrimsonRose,
+    primary = CrimsonRoseStrong,
     onPrimary = Color.White,
-    secondary = TwilightPurple,
-    onSecondary = Color.Black,
+    secondary = TwilightPurpleStrong,
+    onSecondary = Color.White,
     tertiary = BlossomGold,
-    background = Color(0xFFF7F5FC),
-    onBackground = DarkText,
+    background = Paper,
+    onBackground = Ink,
     surface = Color.White,
-    onSurface = DarkText,
-    outline = BorderColorLight,
-    surfaceVariant = Color(0xFFEFEAF5),
-    onSurfaceVariant = Color(0xFF4A4458)
+    onSurface = Ink,
+    outline = Ink,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color(0xFFDFDBE7),
+    surfaceVariant = Color(0xFFDFDBE7),
+    onSurfaceVariant = MutedOnLight
 )
 
 @Composable

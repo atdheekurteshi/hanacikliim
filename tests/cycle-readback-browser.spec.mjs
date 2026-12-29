@@ -17,12 +17,12 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
         };
       });
       await page.goto(process.env.HENA_PREVIEW_URL || 'http://127.0.0.1:4174');
-      const start = page.getByLabel('Data e fillimit (VVVV-MM-DD)', {exact: true});
-      const end = page.getByLabel('Data e mbarimit (opsionale, lini bosh nëse vazhdon)', {exact: true});
-      const history = page.getByRole('heading', {name: 'Ciklet e Regjistruara', exact: true});
+      const start = page.getByLabel('Data e fillimit', {exact: true});
+      const end = page.getByLabel('Data e mbarimit (bosh nëse vazhdojnë)', {exact: true});
+      const history = page.getByRole('heading', {name: 'Ciklet e regjistruara', exact: true});
       const edit = page.getByTitle('Ndrysho', {exact: true});
-      const save = page.getByRole('button', {name: 'Ruaj Ciklin', exact: true});
-      const update = page.getByRole('button', {name: 'Ruaj Përditësimin', exact: true});
+      const save = page.getByRole('button', {name: 'Ruaj ciklin', exact: true});
+      const update = page.getByRole('button', {name: 'Ruaj ndryshimet', exact: true});
       const remove = page.getByTitle('Fshij', {exact: true});
       const dropWrites = value => page.evaluate(drop => {window.dropCycleWrite = drop;}, value);
       const recover = async () => {
@@ -59,11 +59,18 @@ for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) 
       await expect(end).toHaveValue('2026-10-12');
       await page.getByRole('button', {name: 'Anulo', exact: true}).click();
 
+      const confirmRemoval = page.getByRole('button', {name: 'Konfirmo fshirjen', exact: true});
+      await remove.click();
+      await page.getByRole('dialog').getByRole('button', {name: 'Anulo', exact: true}).click();
+      await expect(history).toBeVisible();
+
       await dropWrites(true);
       await remove.click();
+      await confirmRemoval.click();
       await recover();
       await expect(history).toBeVisible();
       await remove.click();
+      await confirmRemoval.click();
       await expect(history).toHaveCount(0);
       await page.reload();
       await expect(history).toHaveCount(0);

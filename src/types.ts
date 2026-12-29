@@ -2,7 +2,7 @@ export interface PeriodDay {
   dateString: string; // "YYYY-MM-DD"
   flow: number;       // 0 = none, 1 = light, 2 = medium, 3 = heavy
   pain: number;       // 0 = none, 1 = mild, 2 = moderate, 3 = severe
-  mood: string;       // e.g. "🌸 E qetë", "😊 E lumtur", etc.
+  mood: string;       // e.g. "E qetë", "E lumtur"
   symptoms: string;   // comma-separated list
   notes: string;
   bbtTemp?: string;        // Basal Body Temperature e.g. "36.6"
@@ -21,7 +21,7 @@ export interface AppSettings {
   username: string;
   cycleLength: number;
   periodLength: number;
-  lastPeriodStart: string; // "YYYY-MM-DD"
+  lastPeriodStart: string; // "YYYY-MM-DD", or empty when unknown
   isPinEnabled: boolean;
   pinCode: string; // a hash, see utils/pin.ts
   remindPeriod: boolean;
@@ -56,7 +56,6 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  imageUrl?: string;
   timestamp: string;
 }
 
@@ -64,8 +63,6 @@ export interface DailyInsightData {
   title: string;
   hormoneStatus: string;
   dailyTip: string;
-  energyLevel: string;
-  affirmation: string;
 }
 
 export interface AiRecipe {

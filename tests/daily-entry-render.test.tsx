@@ -1,5 +1,5 @@
 import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {test} from 'node:test';import assert from 'node:assert/strict';import {SymptomLogModal} from '../src/components/SymptomLogModal';
-test('real daily form uses a named native dialog, labeled notes and an explicit save action',()=>{const h=renderToStaticMarkup(<SymptomLogModal selectedDateStr="2026-11-13" onSaveLog={()=>{}} onClose={()=>{}}/>);assert.match(h,/<dialog[^>]*aria-labelledby="daily-entry-title"/);assert.match(h,/aria-label="Mbyll regjistrimin ditor"/);assert.match(h,/for="daily-notes"/);assert.match(h,/id="daily-notes"/);assert.doesNotMatch(h,/AUTO-SAVE READY/);assert.match(h,/Ruaj Logun Ditore/);});
+test('real daily form uses a named native dialog, labeled notes and an explicit save action',()=>{const h=renderToStaticMarkup(<SymptomLogModal selectedDateStr="2026-11-13" onSaveLog={()=>{}} onClose={()=>{}}/>);assert.match(h,/<dialog[^>]*aria-labelledby="daily-entry-title"/);assert.match(h,/aria-label="Mbyll regjistrimin ditor"/);assert.match(h,/for="daily-notes"/);assert.match(h,/id="daily-notes"/);assert.doesNotMatch(h,/AUTO-SAVE READY/);assert.match(h,/Ruaj ditën/);});
 
 import {DailyDeleteDialog} from '../src/components/DailyDeleteDialog';
 import {DitariView} from '../src/components/DitariView';
@@ -22,5 +22,5 @@ test('actual calendar and diary delete controls announce a confirmation dialog',
  const calendar=renderToStaticMarkup(<KalendariView settings={DEFAULT_SETTINGS} selectedDateStr={dateString} periodDays={logs} onSelectDate={()=>{}} onSaveLog={()=>{}} onDeleteLog={onDeleteLog}/>);
  const diary=renderToStaticMarkup(<DitariView periodDays={logs} onDeleteLog={onDeleteLog}/>);
  assert.match(calendar,/aria-haspopup="dialog"/);
- assert.match(diary,/aria-haspopup="dialog" aria-label="Fshij logun:/);
+ assert.match(diary,/aria-haspopup="dialog" aria-label="Fshij regjistrimin:/);
 });

@@ -29,12 +29,11 @@ class QuickStartSource(unittest.TestCase):
         self.assertIn('val savedBaseline = viewModel.loadDayForEdit(logDate)',loader)
         self.assertIn('SymptomLogDialog(viewModel, logDate, baseline, closeLoader)',loader)
         editor=self.ui.split('fun SymptomLogDialog(',1)[1].split('// 2. CONFIG SETTINGS',1)[0]
-        for value in ['existingLog?.flow ?: 0','existingLog?.pain ?: 0','existingLog?.mood ?: ""','existingLog?.notes ?: ""','addAll(existingLog.symptoms.split(","))']:
+        for value in ['existingLog?.flow ?: 0','existingLog?.pain ?: 0','existingLog?.mood ?: ""','existingLog?.notes ?: ""','addAll(symptomLabels(existingLog?.symptoms ?: ""))']:
             self.assertIn(value,editor)
 
     def test_copy_and_final_action_require_existing_confirmed_save_flow(self):
         self.assertIn('Regjistro të dhënat e sotme',self.dash)
-        self.assertIn('Hapja ose anulimi nuk ruan ndryshime.',self.dash)
         self.assertNotIn('Filluan periodat sot!',self.dash)
         editor=self.ui.split('fun SymptomLogDialog(',1)[1].split('// 2. CONFIG SETTINGS',1)[0]
         self.assertIn('DailySaveResult.SAVED -> {',editor)

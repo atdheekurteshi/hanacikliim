@@ -12,7 +12,7 @@ enum class Reminder(
     val hours: List<Int>,
     val text: String
 ) {
-    PERIOD("remind_period", true, listOf(9), "Periodat parashikohen pas 2 ditësh."),
+    PERIOD("remind_period", true, listOf(9), "Menstruacionet parashikohen pas 2 ditësh."),
     FERTILE("remind_fertile", true, listOf(9), "Sot fillojnë ditët pjellore të parashikuara."),
     DAILY("remind_daily", true, listOf(20), "Mos harroni të regjistroni simptomat e sotme."),
     WATER("remind_water", false, listOf(11, 14, 17), "Koha për një gotë ujë.");

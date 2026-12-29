@@ -1,9 +1,22 @@
 import React from 'react';
 
 interface IFMoonPhaseCanvasProps {
+  /** 0 when no cycle is known. */
   cycleDay: number;
   cycleLength: number;
   phaseColor: string;
+}
+
+const RADIUS = 55;
+
+/** The lit part of the moon: new at the start of the cycle, full halfway through. */
+function litPath(cycleDay: number, cycleLength: number): string {
+  const progress = (cycleDay - 1) / cycleLength;
+  const terminator = Math.cos(2 * Math.PI * progress) * RADIUS;
+  const waxing = progress <= 0.5;
+  const outerSweep = waxing ? 1 : 0;
+  const innerSweep = terminator > 0 === waxing ? 0 : 1;
+  return `M70 15A${RADIUS} ${RADIUS} 0 0 ${outerSweep} 70 125A${Math.abs(terminator).toFixed(2)} ${RADIUS} 0 0 ${innerSweep} 70 15Z`;
 }
 
 export const IFMoonPhaseCanvas: React.FC<IFMoonPhaseCanvasProps> = ({
@@ -11,19 +24,8 @@ export const IFMoonPhaseCanvas: React.FC<IFMoonPhaseCanvasProps> = ({
   cycleLength,
   phaseColor
 }) => {
-  const radius = 60;
   const halfCycle = cycleLength / 2;
   const isFullMoon = cycleDay >= Math.floor(halfCycle) - 1 && cycleDay <= Math.ceil(halfCycle) + 1;
-
-  // Calculate fraction (0 to 1 to 0)
-  const fraction = cycleDay <= halfCycle
-    ? cycleDay / halfCycle
-    : (cycleLength - cycleDay) / halfCycle;
-
-  // Shadow offset multiplier
-  const shadowOffset = cycleDay <= halfCycle
-    ? radius * (1.1 - fraction * 1.5)
-    : -radius * (1.1 - fraction * 1.5);
 
   return (
     <div className="relative w-36 h-36 flex items-center justify-center">
@@ -33,12 +35,8 @@ export const IFMoonPhaseCanvas: React.FC<IFMoonPhaseCanvasProps> = ({
         style={{ backgroundColor: phaseColor }}
       />
 
-      <svg className="w-36 h-36 relative z-10" viewBox="0 0 140 140">
+      <svg aria-hidden="true" className="w-36 h-36 relative z-10" viewBox="0 0 140 140">
         <defs>
-          <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor={phaseColor} stopOpacity="1" />
-            <stop offset="100%" stopColor={phaseColor} stopOpacity="0.5" />
-          </radialGradient>
           <radialGradient id="fullMoonGlow" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFB800" stopOpacity="1" />
             <stop offset="60%" stopColor="#FF3366" stopOpacity="0.8" />
@@ -66,20 +64,8 @@ export const IFMoonPhaseCanvas: React.FC<IFMoonPhaseCanvasProps> = ({
 
         {/* Lit Area */}
         <g clipPath="url(#moonClip)">
-          {isFullMoon ? (
-            <circle cx="70" cy="70" r="55" fill="url(#fullMoonGlow)" />
-          ) : (
-            <>
-              {/* Illuminated circle */}
-              <circle cx="70" cy="70" r="55" fill={phaseColor} />
-              {/* Overlapping shadow sphere */}
-              <circle
-                cx={70 + shadowOffset}
-                cy="70"
-                r={54}
-                fill="#0D0A1A"
-              />
-            </>
+          {cycleDay > 0 && (
+            <path d={litPath(cycleDay, cycleLength)} fill={isFullMoon ? 'url(#fullMoonGlow)' : phaseColor} />
           )}
 
           {/* Craters */}

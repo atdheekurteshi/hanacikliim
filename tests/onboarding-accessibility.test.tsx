@@ -29,26 +29,16 @@ async function render(step: number) {
   settings,conflict:null,onReloadProfile(){},onCompleteOnboarding(){},
  }));
 }
-test('goal and symptom choices are keyboard buttons with announced selected state',async()=>{
- const goals=await render(2);
- assert.equal((goals.match(/aria-pressed="(?:true|false)"/g)||[]).length,3);
- assert.equal((goals.match(/aria-pressed="true"/g)||[]).length,1);
- assert.match(goals,/<button[^>]*type="button"[^>]*aria-pressed="true"/);
- assert.doesNotMatch(goals,/<button[^>]*>[\s\S]*?<h3/);
- const symptoms=await render(4);
- assert.equal((symptoms.match(/aria-pressed="(?:true|false)"/g)||[]).length,8);
- assert.equal((symptoms.match(/aria-pressed="true"/g)||[]).length,1);
-});
-test('profile name, date, sliders and privacy controls expose accessible names',async()=>{
+test('name, dates, sliders and PIN controls expose accessible names',async()=>{
  assert.match(await render(1),/aria-label="Emri juaj"/);
- const history=await render(3);
- for(const name of ['Menstruacionet e fundit','Gjatësia e ciklit','Kohëzgjatja e periodave']) {
+ const history=await render(2);
+ for(const name of ['Menstruacionet e fundit','Gjatësia e ciklit','Kohëzgjatja e menstruacioneve']) {
   assert.ok(history.includes(`aria-label="${name}"`),name);
  }
- assert.match(history,/aria-valuetext="28 Ditë"/);
- assert.match(history,/aria-valuetext="5 Ditë"/);
- const privacy=await render(5);
- for(const name of ['PIN Mbrojtës (4 shifra)','Mënyra Diskrete e Njoftimeve','Teksti diskret në ekran']) {
-  assert.ok(privacy.includes(`aria-label="${name}"`),name);
- }
+ assert.match(history,/aria-valuetext="28 ditë"/);
+ assert.match(history,/aria-valuetext="5 ditë"/);
+ assert.match(await render(3),/aria-label="Kërko PIN me 4 shifra"/);
+});
+test('setup asks only for what the app uses',async()=>{
+ for(const step of [1,2,3]) assert.doesNotMatch(await render(step),/Shtatzëni|menopauz|Njoftim/i);
 });

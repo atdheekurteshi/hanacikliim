@@ -1,4 +1,5 @@
 import type {AppSettings, PeriodDay} from '../types';
+import {currentLabel, symptomLabels} from './labels.ts';
 
 export type DoctorReportFields = {
   flow: boolean;
@@ -51,7 +52,7 @@ export function doctorReportSections(
   if (fields.symptoms) {
     const counts = new Map<string, number>();
     for (const day of days) {
-      for (const symptom of new Set(day.symptoms.split(',').map(value => value.trim()).filter(Boolean))) {
+      for (const symptom of symptomLabels(day.symptoms)) {
         counts.set(symptom, (counts.get(symptom) ?? 0) + 1);
       }
     }
@@ -67,7 +68,7 @@ export function doctorReportSections(
     const lines = details.flatMap(day => {
       const readings = [
         day.bbtTemp && `Temperatura bazale: ${day.bbtTemp}`,
-        day.cervicalMucus && `Mukusi: ${day.cervicalMucus}`,
+        day.cervicalMucus && `Mukusi: ${currentLabel(day.cervicalMucus)}`,
       ].filter(Boolean);
       return readings.length ? [`${day.dateString} · ${readings.join(' · ')}`] : [];
     });
