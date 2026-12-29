@@ -78,16 +78,11 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0A1A] overflow-y-auto p-6 text-white">
+    <div className="fixed inset-0 z-50 bg-ink overflow-y-auto p-6 text-white">
       <div className="min-h-full mx-auto justify-center flex flex-col items-center max-w-sm w-full">
-        {/* Logo Icon */}
-        <div className="w-16 h-16 rounded-3xl bg-[#FF3366]/20 border border-[#FF3366]/40 flex items-center justify-center text-3xl mb-4 luminous-glow-rose">
-          🌙
-        </div>
-
-        <h1 className="font-bold text-2xl mb-1 text-white">Hëna · Kodi PIN</h1>
-        <p className="text-xs text-[#AFA7CD] text-center mb-8">
-          Vendosni PIN-in 4-shifror për të hapur Hënën në këtë shfletues.
+        <h1 className="font-bold text-2xl mb-1 text-white">Kodi PIN</h1>
+        <p className="text-xs text-muted text-center mb-8">
+          Shkruani 4 shifrat për të hapur Hënën.
         </p>
 
         {/* 4 PIN Dots */}
@@ -99,7 +94,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 key={idx}
                 className={`w-4 h-4 rounded-full transition-all duration-200 ${
                   isFilled
-                    ? 'bg-[#FF3366] scale-125 shadow-lg luminous-glow-rose'
+                    ? 'bg-rose-brand'
                     : 'bg-white/10 border border-white/20'
                 }`}
               />
@@ -124,7 +119,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
               type="button"
               key={num}
               onClick={() => handleKeyPress(num)}
-              className="w-16 h-16 rounded-2xl glass-card font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
+              className="w-16 h-16 rounded-2xl surface font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
             >
               {num}
             </button>
@@ -133,7 +128,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="w-16 h-16 rounded-2xl glass-card font-bold text-xs text-[#AFA7CD] flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
+            className="w-16 h-16 rounded-2xl surface font-bold text-xs text-muted flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
             aria-label="Pastro kodin PIN"
           >
             <RotateCcw aria-hidden="true" className="w-5 h-5" />
@@ -142,7 +137,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           <button
             type="button"
             onClick={() => handleKeyPress('0')}
-            className="w-16 h-16 rounded-2xl glass-card font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
+            className="w-16 h-16 rounded-2xl surface font-bold text-xl text-white flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
           >
             0
           </button>
@@ -150,7 +145,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           <button
             type="button"
             onClick={handleDelete}
-            className="w-16 h-16 rounded-2xl glass-card font-bold text-xs text-rose-400 flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
+            className="w-16 h-16 rounded-2xl surface font-bold text-xs text-rose-400 flex items-center justify-center hover:bg-white/15 active:scale-95 transition mx-auto cursor-pointer"
             aria-label="Fshij shifrën e fundit"
           >
             <Delete aria-hidden="true" className="w-5 h-5" />
@@ -161,7 +156,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           type="button"
           aria-expanded={showHelp}
           onClick={() => setShowHelp(shown => !shown)}
-          className="mt-6 px-4 text-sm text-[#AFA7CD] underline cursor-pointer"
+          className="mt-6 px-4 text-sm text-muted underline cursor-pointer"
         >
           E harrova PIN-in
         </button>

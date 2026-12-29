@@ -9,6 +9,22 @@
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1.2;
 
+  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Neutrals */
+  --color-ink: #121118;
+  --color-panel: #1C1A24;
+  --color-paper: #F4F2F7;
+  --color-muted: #B5B0C2;
+
+  /* Each colour has one meaning: rose is the period and the main action, gold the
+     fertile days, lilac the symptoms and notes, water the water tracker. */
+  --color-rose-brand: #FF3366;
+  --color-rose-soft: #FF7096;
+  --color-lilac: #B9A4FF;
+  --color-gold: #F2B84B;
+  --color-water: #6FC3E8;
+
   /* The brand pink and lilac are too light behind white text. These reach 4.5:1. */
   --color-rose-strong: #D81B52;
   --color-lilac-strong: #7650E0;
@@ -16,9 +32,9 @@
 
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #0D0A1A;
-    color: #F3F0FF;
+    font-family: var(--font-sans);
+    background-color: var(--color-ink);
+    color: var(--color-paper);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -29,34 +45,31 @@
     min-height: 2.75rem;
   }
 
-  h1, h2, h3, h4, h5, h6, .font-serif-display, .font-display {
-    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    letter-spacing: -0.02em;
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+  }
+
+  input[type='date'], input[type='time'] {
+    color-scheme: dark;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+    }
   }
 }
 
-/* Custom glow and backdrop effects */
-.luminous-glow-rose {
-  box-shadow: 0 0 30px rgba(255, 51, 102, 0.35);
-}
-
-.luminous-glow-purple {
-  box-shadow: 0 0 30px rgba(168, 139, 255, 0.35);
-}
-
-.luminous-glow-gold {
-  box-shadow: 0 0 30px rgba(255, 184, 0, 0.35);
-}
-
-.luminous-glow-cyan {
-  box-shadow: 0 0 25px rgba(0, 210, 255, 0.35);
-}
-
-/* Glass card effect */
-.glass-card {
-  background: rgba(24, 18, 43, 0.85);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(236, 231, 246, 0.12);
+@layer components {
+  .surface {
+    background: var(--color-panel);
+    border: 1px solid rgb(255 255 255 / 0.1);
+  }
 }
 
 /* Hide scrollbar for clean UI */

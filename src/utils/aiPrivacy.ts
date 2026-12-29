@@ -6,7 +6,7 @@ export function validateAiOutput(path:string,value:any):any{
  const list=(v:any,parse:(v:any)=>any)=>{if(!Array.isArray(v)||!v.length||v.length>10)throw Error();return v.map(parse);};
  switch(path){
  case 'chat':return{text:text(value.text,8000)};
- case 'daily-insight':return fields(value,['title','hormoneStatus','dailyTip','energyLevel','affirmation']);
+ case 'daily-insight':return fields(value,['title','hormoneStatus','dailyTip']);
  case 'recommendations':return{recipes:list(value.recipes,v=>({...fields(v,['name','prepTime','benefits','instructions']),ingredients:list(v.ingredients,v=>text(v,500))})),exercises:list(value.exercises,v=>fields(v,['title','duration','intensity','description']))};
  case 'analyze-symptoms':return{...fields(value,['summary','patternObserved']),recommendations:list(value.recommendations,v=>text(v)),medicalAlert:text(value.medicalAlert??'',4000,true)};
  default:throw Error();

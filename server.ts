@@ -41,22 +41,19 @@ async function startServer() {
       const { messages, userContext, imageBase64, imageMime } = req.body;
       const ai = getGenAI();
 
-      const systemInstruction = `Ti je Hëna AI - asistentja personale, me mirëkuptim të thellë, empatike, e ngrohtë dhe shkencërisht e saktë për shëndetin e femrave, ciklin menstrual, hormonet dhe mirëqenien.
-Ti flet me përdoruesen në gjuhën shqipe (ose në gjuhën e zgjedhur prej saj), me një ton përkrahës, mikpritës dhe miqësor.
+      const systemInstruction = `Ti je Hëna AI dhe u përgjigjesh pyetjeve për ciklin menstrual dhe shëndetin.
+Përgjigju në shqip, ose në gjuhën e pyetjes, thjesht dhe me respekt.
 
 INFORMATAT E CIKLIT TË PËRDORUESES SOT:
-- Emri: ${userContext?.username || 'Vajzë'}
-- Cikli sot: Dita ${userContext?.cycleDay || 'N/A'}, Faza ${userContext?.phaseName || 'N/A'}
+- Cikli sot: ${userContext?.cycleDay ? `Dita ${userContext.cycleDay}, ${userContext.phaseName}` : 'e panjohur, nuk ka datë të shënuar'}
 - Përshkrimi i fazës: ${userContext?.phaseDescription || 'N/A'}
 - Simptomat e fundit: ${userContext?.recentSymptoms || 'S’ka simptoma të shënuara'}
 - Humori sot: ${userContext?.mood || 'S’ka të dhëna'}
-- Marrja e ujit sot: ${userContext?.waterMl || 0} ml / ${userContext?.targetWaterMl || 2000} ml
 
 UDHËZIME TË RËNDËSISHME:
-1. Përgjigju në mënyrë të qartë, të ngrohtë dhe praktike.
-2. Përdor emoji miqësore (🌸, 🌙, ✨, 💧, 🌿) për ta bërë bisedën komode dhe intime.
-3. Nëse pyetja është mjekësore e rëndë, jep këshilla të dobishme por rikujto me mirësi që të konsultohet edhe me ginekologun/mjekun nëse simptomat vazhdojnë.
-4. Nëse përdoruesja ngarkon një foto (p.sh. ushqim, çaj bimor, produkt, ose shënim), analizoje atë lidhur me ndikimin në hormone dhe fazën aktuale.`;
+1. Fillo me përgjigjen. Shkruaj shkurt, me fjalë të përditshme, pa emoji, pa lavdërime dhe pa slogane.
+2. Mos shpik të dhëna për përdoruesen. Nëse diçka nuk dihet ose nuk është e provuar, thuaje.
+3. Mos jep diagnozë. Për dhimbje të forta, gjakderdhje të pazakontë ose simptoma që vazhdojnë, këshillo vizitë te mjeku ose gjinekologu.`;
 
       const contents: any[] = [];
 
@@ -123,20 +120,18 @@ UDHËZIME TË RËNDËSISHME:
       const { userContext } = req.body;
       const ai = getGenAI();
 
-      const prompt = `Gjenero një analizë ditore të personalizuar dhe inspiruese në gjuhën shqipe për përdoruesen.
+      const prompt = `Shkruaj një këshillë të shkurtër për sot në shqip, me fjalë të përditshme, pa emoji dhe pa slogane. Mos shpik të dhëna për përdoruesen.
 E dhëna e ciklit:
-- Dita e ciklit: ${userContext?.cycleDay || 1}
-- Faza: ${userContext?.phaseName || 'Menstruale'}
-- Simptomat sot: ${userContext?.symptoms || 'Normale'}
-- Humori sot: ${userContext?.mood || 'Mbarë'}
+- Dita e ciklit: ${userContext?.cycleDay || 'e panjohur'}
+- Faza: ${userContext?.cycleDay ? userContext.phaseName : 'e panjohur'}
+- Simptomat sot: ${userContext?.recentSymptoms || 'të pashënuara'}
+- Humori sot: ${userContext?.mood || 'i pashënuar'}
 
 Krijo një përgjigje JSON me këtë strukturë presize:
 {
-  "title": "Titull të ngrohtë e inspirues e ditës",
-  "hormoneStatus": "Një fali për gjendjen e estrogjenit/progesteronit sot",
-  "dailyTip": "Këshillë kryesore ushqimore apo vetëkujdesi për sot",
-  "energyLevel": "Shkalla e energjisë (p.sh. Low, Medium-High, Peak)",
-  "affirmation": "Një afirmacion i bukur ditor"
+  "title": "Këshilla në pak fjalë",
+  "hormoneStatus": "Një fjali për atë që ndodh zakonisht me hormonet në këtë fazë",
+  "dailyTip": "Një këshillë praktike për sot"
 }`;
 
       const response = await generateOnce(ai,{
@@ -149,11 +144,9 @@ Krijo një përgjigje JSON me këtë strukturë presize:
             properties: {
               title: { type: Type.STRING },
               hormoneStatus: { type: Type.STRING },
-              dailyTip: { type: Type.STRING },
-              energyLevel: { type: Type.STRING },
-              affirmation: { type: Type.STRING }
+              dailyTip: { type: Type.STRING }
             },
-            required: ['title', 'hormoneStatus', 'dailyTip', 'energyLevel', 'affirmation']
+            required: ['title', 'hormoneStatus', 'dailyTip']
           }
         }
       });
@@ -169,12 +162,11 @@ Krijo një përgjigje JSON me këtë strukturë presize:
   // 3. AI Personalized Recipe & Exercise Recommendation Endpoint
   app.post('/api/ai/recommendations', async (req, res) => {
     try {
-      const { phaseName, cycleDay, userGoal } = req.body;
+      const { phaseName, cycleDay } = req.body;
       const ai = getGenAI();
 
-      const prompt = `Je një nutristioniste dhe trajnere e specializuar për ciklin menstrual.
-Jep rekomandime të personalizuara në gjuhën shqipe për fazën: "${phaseName}" (Dita ${cycleDay}).
-Objektivi i përdorueses: "${userGoal || 'Balancim hormonal dhe energji'}".
+      const prompt = `Jep ide për ushqim dhe lëvizje në shqip, me fjalë të përditshme dhe pa emoji. Mos premto efekte mbi hormonet.
+Faza e ciklit: ${cycleDay ? `${phaseName}, dita ${cycleDay}` : 'e panjohur, jep ide të përgjithshme'}.
 
 Krijo një përgjigje JSON:
 {
@@ -182,7 +174,7 @@ Krijo një përgjigje JSON:
     {
       "name": "Emri i recetës",
       "prepTime": "15 min",
-      "benefits": "Pse ndihmon në këtë fazë",
+      "benefits": "Pse mund të jetë zgjedhje e mirë",
       "ingredients": ["përbërës 1", "përbërës 2", "përbërës 3"],
       "instructions": "Udhëzime të shkurtra përgatitjeje"
     }
@@ -192,7 +184,7 @@ Krijo një përgjigje JSON:
       "title": "Emri i ushtrimit / stërvitjes",
       "duration": "20 min",
       "intensity": "E ulët / E mesme / E lartë",
-      "description": "Përshkrimi i ushtrimit dhe përfitimi hormonal"
+      "description": "Si bëhet ushtrimi"
     }
   ]
 }`;
@@ -326,14 +318,14 @@ Krijo një përgjigje JSON:
       const { periodDaysLogs } = req.body;
       const ai = getGenAI();
 
-      const prompt = `Ti je një eksperte e shëndetit riprodhues. Analizo historikun e mëposhtëm të logimeve të përdorueses me simptoma, dhimbje, humor dhe prurje.
+      const prompt = `Përmblidh regjistrimet e mëposhtme të ciklit: simptomat, dhimbjen, humorin dhe rrjedhjen. Mos jep diagnozë dhe mos nxirr përfundime që të dhënat nuk i mbështesin.
 
-Logimet e historikut:
+Regjistrimet:
 ${JSON.stringify(periodDaysLogs || [], null, 2)}
 
-Jep një analizë sintetike në gjuhën shqipe:
+Shkruaj në shqip, me fjalë të përditshme dhe pa emoji:
 1. Përmbledhje e trendeve kryesore (intensiteti i dhimbjes, simptomat më të shpeshta, humori).
-2. 3 Këshilla të personalizuara e praktike për të ulur diskomfortin ose balancuar ciklin.
+2. Tre këshilla praktike për të ulur shqetësimin.
 3. Tregues se kur duhet t'i kushtohet vëmendje e veçantë.
 
 Krijo përgjigje JSON:

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, BookOpen, Sparkles, HeartPulse, Bot } from 'lucide-react';
+import { Calendar, BookOpen, HeartPulse, MessageCircle, Moon } from 'lucide-react';
 import { HenaTab } from '../types';
 
 interface HenaBottomNavProps {
@@ -12,42 +12,35 @@ export const HenaBottomNav: React.FC<HenaBottomNavProps> = ({
   onTabChange
 }) => {
   const tabs = [
-    { id: 'SOT' as HenaTab, label: 'Sot', icon: Sparkles },
-    { id: 'HENA_AI' as HenaTab, label: 'Hëna AI', icon: Bot },
+    { id: 'SOT' as HenaTab, label: 'Sot', icon: Moon },
+    { id: 'HENA_AI' as HenaTab, label: 'Hëna AI', icon: MessageCircle },
     { id: 'KALENDARI' as HenaTab, label: 'Kalendari', icon: Calendar },
     { id: 'DITARI' as HenaTab, label: 'Ditari', icon: BookOpen },
     { id: 'KESHILLA' as HenaTab, label: 'Këshilla', icon: HeartPulse }
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-4 pt-1 pointer-events-none">
-      <div className="max-w-md mx-auto glass-card rounded-3xl p-1.5 shadow-2xl border border-white/15 flex items-center justify-around pointer-events-auto backdrop-blur-xl">
+    <nav aria-label="Faqet" className="fixed bottom-0 left-0 right-0 z-40 bg-panel border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+      <div className="max-w-xl mx-auto px-2 flex">
         {tabs.map(tab => {
           const Icon = tab.icon;
           const isActive = currentTab === tab.id;
-          const isAi = tab.id === 'HENA_AI';
 
           return (
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className={`flex-1 py-2 rounded-2xl flex flex-col items-center justify-center transition-all cursor-pointer ${
-                isActive
-                  ? isAi
-                    ? 'bg-gradient-to-tr from-lilac-strong to-rose-strong text-white shadow-lg font-bold scale-105'
-                    : 'bg-rose-strong text-white shadow-lg luminous-glow-rose font-bold scale-105'
-                  : isAi
-                  ? 'text-[#A88BFF] font-semibold hover:bg-white/5'
-                  : 'text-[#AFA7CD] hover:text-white hover:bg-white/5'
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex-1 pt-2.5 pb-2 flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
+                isActive ? 'text-rose-soft font-bold' : 'text-muted hover:text-white'
               }`}
             >
-              <Icon className={`w-4 h-4 mb-0.5 ${isAi && !isActive ? 'animate-pulse' : ''}`} />
+              <Icon aria-hidden="true" className="w-5 h-5" />
               <span className="text-2xs leading-none">{tab.label}</span>
             </button>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 };
-

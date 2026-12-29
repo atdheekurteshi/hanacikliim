@@ -12,7 +12,7 @@ for (const viewport of [{width:1280,height:900}, {width:390,height:844}]) {
     }));
    });
    await page.reload();
-   const locked = page.getByRole('heading', {name:'Hëna · Kodi PIN', exact:true});
+   const locked = page.getByRole('heading', {name:'Kodi PIN', exact:true});
    await expect(locked).toBeVisible();
    const button = name => page.getByRole('button', {name, exact:true});
    const press = name => viewport.width<768 ? button(name).tap() : button(name).press('Enter');

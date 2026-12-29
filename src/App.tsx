@@ -18,7 +18,7 @@ import {
   SettingsConflict,
   startPeriodToday
 } from './utils/storage';
-import { getTodayISO } from './utils/cycle';
+import { formatToAlbanianDate, getTodayISO } from './utils/cycle';
 import { hashPin, isPlainTextPin } from './utils/pin';
 import { SotDashboard } from './components/SotDashboard';
 import { KalendariView } from './components/KalendariView';
@@ -48,6 +48,8 @@ export function App() {
   const [onboardingRevision, setOnboardingRevision] = useState(0);
   const [doctorReportOpener, setDoctorReportOpener] = useState<HTMLButtonElement | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PeriodDay | null>(null);
+
+  const [pendingCycleDelete, setPendingCycleDelete] = useState<CyclePeriod | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -97,7 +99,7 @@ export function App() {
     }, 3500);
   };
 
-  const handleSaveSettings = (newSettings: AppSettings, reviewed: AppSettings) => {
+  const handleSaveSettings = (newSettings: Partial<AppSettings>, reviewed: AppSettings) => {
     try {
       saveSettings(newSettings, reviewed);
     } catch (error) {
@@ -134,20 +136,20 @@ export function App() {
     setSettings(loadSettings());
     setOnboardingConflict(null);
     setShowOnboardingModal(false);
-    showToast('Profil u ruajt me sukses! Mirë se vini në Hëna ✨');
+    showToast('Profili u ruajt.');
     return true;
   };
 
   const handleSavePeriodDay = (log: PeriodDay, expected:PeriodDay|null) => {
     const updated = savePeriodDay(log,expected);
     setPeriodDays(updated);
-    showToast('Ndryshimet te dita u ruajtën me sukses! ✨');
+    showToast('Dita u ruajt.');
   };
 
   const handleDeletePeriodDay = (reviewed: PeriodDay) => {
     try {
       setPeriodDays(deletePeriodDay(reviewed.dateString, reviewed));
-      showToast('Regjistrimi u fshi me sukses.');
+      showToast('Regjistrimi u fshi.');
     } catch (error) {
       if (!(error instanceof DailyEntryConflict)) throw error;
       setPeriodDays(loadPeriodDays());
@@ -174,7 +176,7 @@ export function App() {
 
   const handleDeleteCyclePeriod = (reviewed: CyclePeriod) => {
     if (!updateCycleHistory(() => deleteCyclePeriod(reviewed))) return;
-    showToast('Cikli u fshi me sukses.');
+    showToast('Cikli u fshi.');
   };
 
   const handleUpdateWater = (waterKey: string, deltaMl: number) => {
@@ -189,12 +191,12 @@ export function App() {
     setCyclePeriods(saved.cycles);
     setPeriodDays(saved.days);
     setSettings(loadSettings());
-    showToast('Fillimi i periodave u ruajt për sot. Simptomat nuk ndryshuan.');
+    showToast('Fillimi u ruajt për sot. Simptomat nuk ndryshuan.');
   };
 
   const privacyDeleted=()=>{setShowSettingsModal(false);setDoctorReportOpener(null);setCurrentTab('SOT');reloadSavedData();};
   const privacyDeletionError=()=>setStorageError('Fshirja lokale nuk u konfirmua. Shkruani FSHI përsëri për ta përfunduar; mos vazhdoni regjistrimin.');
-  if (storageError) return <main className="min-h-screen bg-[#0D0A1A] text-white p-8"><h1>Hëna · Ruajtja lokale</h1><p role="alert">{storageError}</p><p>Asnjë rivendosje automatike. Shënimet ruhen lokalisht pa enkriptim nga aplikacioni.</p><button onClick={reloadSavedData}>Ringarko të dhënat e ruajtura</button><PrivacyControls canExport={!isLocked} onDeleted={privacyDeleted} onDeletionError={privacyDeletionError}/></main>;
+  if (storageError) return <main className="min-h-screen bg-ink text-white p-8"><h1 className="text-xl font-bold mb-3">Hëna: të dhënat në këtë shfletues</h1><p role="alert">{storageError}</p><p>Asnjë rivendosje automatike. Shënimet ruhen lokalisht pa enkriptim nga aplikacioni.</p><button onClick={reloadSavedData}>Ringarko të dhënat e ruajtura</button><PrivacyControls canExport={!isLocked} onDeleted={privacyDeleted} onDeletionError={privacyDeletionError}/></main>;
   if (!loaded) return <p role="status">Duke ngarkuar të dhënat …</p>;
 
   if (isLocked) {
@@ -209,12 +211,11 @@ export function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-[#0D0A1A] text-[#F3F0FF] relative font-sans selection:bg-[#FF3366] selection:text-white ${doctorReportOpener ? 'hena-with-doctor-report' : ''}`}>
+    <div className={`min-h-screen bg-ink text-paper relative ${doctorReportOpener ? 'hena-with-doctor-report' : ''}`}>
       {/* Toast notification overlay */}
       {toastMessage && (
-        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl glass-card border border-[#FF3366]/40 text-white font-bold text-xs shadow-2xl animate-fade-in flex items-center gap-2">
-          <span>🌙</span>
-          <span>{toastMessage}</span>
+        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-4 py-3 rounded-xl bg-paper text-ink font-semibold text-sm">
+          {toastMessage}
         </div>
       )}
 
@@ -228,7 +229,7 @@ export function App() {
             onSelectDate={setSelectedDateStr}
             onOpenSettings={() => { setSettingsConflict(null); setShowSettingsModal(true); }}
             onSaveCyclePeriod={guarded(handleSaveCyclePeriod)}
-            onDeleteCyclePeriod={guarded(handleDeleteCyclePeriod)}
+            onDeleteCyclePeriod={setPendingCycleDelete}
             onUpdateWater={handleUpdateWater}
             onTogglePeriodStartToday={guarded(handleTogglePeriodStartToday)}
             onOpenAiTab={() => setCurrentTab('HENA_AI')}
@@ -258,6 +259,7 @@ export function App() {
         {currentTab === 'DITARI' && (
           <DitariView
             periodDays={periodDays}
+            cyclePeriods={cyclePeriods}
             onDeleteLog={setPendingDelete}
             onOpenDoctorReport={setDoctorReportOpener}
           />
@@ -273,6 +275,19 @@ export function App() {
           onConfirm={() => {
             setPendingDelete(null);
             guarded(handleDeletePeriodDay)(pendingDelete);
+          }}
+        />
+      )}
+
+      {pendingCycleDelete && (
+        <DailyDeleteDialog
+          title="Fshij ciklin?"
+          description={`Cikli që filloi ${formatToAlbanianDate(pendingCycleDelete.startDateString)} do të fshihet nga kjo pajisje dhe parashikimi do të ndryshojë. Fshirja nuk mund të zhbëhet.`}
+          date={pendingCycleDelete.startDateString}
+          onCancel={() => setPendingCycleDelete(null)}
+          onConfirm={() => {
+            setPendingCycleDelete(null);
+            guarded(handleDeleteCyclePeriod)(pendingCycleDelete);
           }}
         />
       )}

@@ -1,11 +1,11 @@
 import {assertDailyBaseline} from './dailyEntry';
 import { AppSettings, CyclePeriod, PeriodDay } from '../types';
-import { parseISODate, formatISODate } from './cycle';
+import { parseISODate } from './cycle';
 export const DELETION_KEY='hena_deletion_v1';
 export const STORAGE_KEYS = { PERIOD_DAYS: 'hena_period_days', CYCLE_PERIODS: 'hena_cycle_periods', SETTINGS: 'hena_settings', TRACKING: 'hena_tracking_v1', PIN_ATTEMPTS: 'hena_pin_attempts', AI_SESSION: 'hena_ai_session' };
 export const DEFAULT_SETTINGS: AppSettings = {
   username: 'Vajzë', cycleLength: 28, periodLength: 5,
-  lastPeriodStart: (() => { const d = new Date(); d.setDate(d.getDate() - 10); return formatISODate(d); })(),
+  lastPeriodStart: '', // empty until a date is entered; nothing is predicted before that
   isPinEnabled: false, pinCode: '', remindPeriod: true, remindFertile: true, remindDaily: true, remindWater: false
 };
 function requireValue(ok: boolean): asserts ok { if (!ok) throw new Error('Të dhënat nuk janë të vlefshme. Asgjë nuk u mbishkrua.'); }
@@ -14,7 +14,7 @@ function validateSettings(raw: unknown): AppSettings {
   requireValue(!!raw && typeof raw === 'object' && !Array.isArray(raw));
   const s = { ...DEFAULT_SETTINGS, ...raw } as AppSettings;
   requireValue(string(s.username, 80) && s.username.trim().length > 0 && Number.isInteger(s.cycleLength) && s.cycleLength >= 18 && s.cycleLength <= 45 && Number.isInteger(s.periodLength) && s.periodLength >= 2 && s.periodLength <= 10 && s.periodLength <= s.cycleLength);
-  parseISODate(s.lastPeriodStart);
+  if (s.lastPeriodStart !== '') parseISODate(s.lastPeriodStart);
   for (const key of ['isPinEnabled', 'remindPeriod', 'remindFertile', 'remindDaily', 'remindWater']) requireValue(typeof s[key] === 'boolean');
   // A hash from utils/pin.ts, or the plain digits that earlier versions saved
   const isHashedPin = string(s.pinCode, 200) && /^pbkdf2:[0-9a-f]{32}:[0-9a-f]{64}$/.test(s.pinCode);

@@ -131,6 +131,12 @@ export function isRecordedPeriodDay(
   });
 }
 
+/** Days between the starts of consecutive recorded cycles, oldest first. */
+export function getRecordedCycleLengths(cycles: CyclePeriod[]): number[] {
+  const starts = cycles.map(cycle => cycle.startDateString).sort();
+  return starts.slice(1).map((start, i) => differenceInDays(parseISODate(start), parseISODate(starts[i])));
+}
+
 export function getCycleState(selectedDateStr: string, settings: AppSettings): CycleState {
   const lastStartStr = settings.lastPeriodStart;
   const cLen = settings.cycleLength || 28;
@@ -140,7 +146,7 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
     return {
       cycleDay: 0,
       phaseName: 'E pa konfiguruar',
-      phaseDescription: 'Regjistroni datën e fundit të periodave te parametrat.',
+      phaseDescription: 'Shënoni ditën e parë të menstruacioneve të fundit. Pastaj këtu shfaqen dita e ciklit dhe parashikimi.',
       nextPeriodDaysLeft: 0,
       nextPeriodDateFormatted: '-',
       ovulationDayLeft: 0,
@@ -188,22 +194,22 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
   let isFertile = false;
 
   if (cycleDay >= 1 && cycleDay <= pLen) {
-    phaseName = 'Faza Menstruale';
-    phaseDescription = 'Trupi juaj po pastrohet. Çlodhuni, pini çaj të ngrohtë dhe bëni kujdes për higjenën.';
+    phaseName = 'Faza menstruale';
+    phaseDescription = 'Ditët e menstruacioneve. Dhimbjet e lehta dhe lodhja janë të zakonshme; ngrohtësia te barku mund të ndihmojë.';
     colorHex = '#FF3366'; // Crimson Rose
   } else if (cycleDay > pLen && cycleDay < fertileStart) {
-    phaseName = 'Faza Folikulare';
-    phaseDescription = 'Nivelet e estrogjenit po rriten. Ndjeni më shumë energji, përqendrim dhe kreativitet.';
-    colorHex = '#A88BFF'; // Twilight Purple
+    phaseName = 'Faza folikulare';
+    phaseDescription = 'Estrogjeni rritet pas menstruacioneve. Mund të keni më shumë energji se në ditët e para.';
+    colorHex = '#B9A4FF'; // Lilac
   } else if (cycleDay >= fertileStart && cycleDay <= fertileEnd) {
-    phaseName = 'Faza Ovuluese';
-    phaseDescription = 'Ditët tuaja më pjellore! Fertilitet i lartë, lëkurë e shndritshme dhe humor i shkëlqyer.';
-    colorHex = '#FFB800'; // Blossom Gold
+    phaseName = 'Faza ovuluese';
+    phaseDescription = 'Sipas datave tuaja, këto janë ditët më pjellore të ciklit. Është vetëm një vlerësim dhe nuk duhet përdorur si kontracepsion.';
+    colorHex = '#F2B84B'; // Gold
     isFertile = true;
   } else {
-    phaseName = 'Faza Luteale';
-    phaseDescription = 'Nis rritja e progesteronit. Mund të keni shenja të PMS. Praktikoni vetëkujdesin dhe ngadalësoni ritmin.';
-    colorHex = '#FF66B2'; // Bubblegum Pink
+    phaseName = 'Faza luteale';
+    phaseDescription = 'Progesteroni rritet pas ovulimit. Mund të shfaqen shenja të PMS, si fryrje ose ndryshime humori.';
+    colorHex = '#8FB0D6'; // Slate blue, distinct from the period colour
   }
 
   const daysToNext = cycleDay <= cLen ? cLen - cycleDay + 1 : cLen;

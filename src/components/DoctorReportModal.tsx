@@ -13,7 +13,7 @@ interface DoctorReportModalProps {
 }
 
 const writeReportText = createDoctorReportCopy(text => navigator.clipboard.writeText(text));
-const title = 'Raporti i ciklit menstrual · Hëna';
+const title = 'Raporti i ciklit menstrual, Hëna';
 const description = 'Bazuar në shënimet personale. Raporti nuk zëvendëson diagnozën mjekësore.';
 const fieldLabels: Record<keyof DoctorReportFields, string> = {
   flow: 'Ditët me rrjedhje',
@@ -62,7 +62,7 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
   const report = (
     <article className="space-y-4 break-words text-slate-900">
       <header>
-        <h3 className="text-lg font-extrabold">{title}</h3>
+        <h3 className="text-lg font-bold">{title}</h3>
         <p className="text-xs text-slate-600">{description}</p>
       </header>
       {sections.map(section => (
@@ -81,12 +81,12 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
       ref={dialogRef}
       aria-labelledby="doctor-report-title"
       onCancel={event => { event.preventDefault(); closeReport(); }}
-      className="hena-doctor-report m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl border border-white/20 bg-[#18122B] p-6 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-md"
+      className="hena-doctor-report m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-white/20 bg-panel p-6 text-white backdrop:bg-black/80"
     >
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">
           <FileText aria-hidden="true" className="h-5 w-5" />
-          <h2 id="doctor-report-title" className="text-base font-extrabold text-white">Eksporto raportin për mjekun</h2>
+          <h2 id="doctor-report-title" className="text-base font-bold text-white">Eksporto raportin për mjekun</h2>
         </div>
         <button type="button" aria-label="Mbyll raportin" onClick={closeReport}
           className="min-h-[44px] min-w-[44px] rounded-full bg-white/5 p-2">
@@ -94,9 +94,9 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
         </button>
       </div>
 
-      <fieldset disabled={copyStatus === 'pending'} className="mb-4 space-y-2 rounded-2xl border border-white/10 bg-white/5 p-4">
-        <legend className="px-1 text-xs font-bold text-[#A88BFF]">Të dhënat në raport</legend>
-        <p className="text-xs text-[#AFA7CD]">Raporti përfshin emrin e profilit dhe të dhënat nga të gjitha ditët e regjistruara.</p>
+      <fieldset disabled={copyStatus === 'pending'} className="mb-4 space-y-2 rounded-2xl border border-white/10 p-4">
+        <legend className="px-1 text-xs font-bold text-white">Të dhënat në raport</legend>
+        <p className="text-xs text-muted">Raporti përfshin emrin e profilit dhe të dhënat nga të gjitha ditët e regjistruara.</p>
         <div className="grid gap-1 text-xs sm:grid-cols-2">
           {(Object.keys(fieldLabels) as Array<keyof DoctorReportFields>).map(field => (
             <label key={field} className="flex min-h-[44px] cursor-pointer items-center gap-2">
@@ -104,7 +104,7 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
                 const checked = event.target.checked;
                 setFields(previous => ({...previous, [field]: checked}));
                 setCopyStatus('idle');
-              }} className="accent-[#A88BFF]" />
+              }} className="accent-lilac" />
               {fieldLabels[field]}
             </label>
           ))}
@@ -124,7 +124,7 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
           Kopjo tekstin
         </button>
         <button type="button" onClick={() => { if (dialogRef.current?.open) window.print(); }}
-          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#A88BFF] p-2 text-xs font-bold text-slate-950">
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-strong p-2 text-xs font-bold text-white">
           <Printer aria-hidden="true" className="h-3.5 w-3.5" />
           Printo / Ruaj PDF
         </button>

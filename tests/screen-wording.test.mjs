@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readdirSync, readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 
 async function load(entry) {
@@ -10,7 +10,7 @@ async function load(entry) {
   });
   return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 }
-const {getCycleState, getPhaseDays, isRecordedPeriodDay} = await load('../src/utils/cycle.ts');
+const {getCycleState, getPhaseDays, getRecordedCycleLengths, isRecordedPeriodDay} = await load('../src/utils/cycle.ts');
 const {currentLabel, symptomLabels} = await load('../src/utils/labels.ts');
 const {doctorReportSections, defaultDoctorReportFields} = await load('../src/utils/doctorReport.ts');
 
@@ -24,7 +24,7 @@ test('phase days for the usual 28-day cycle', () => {
 });
 
 test('the advice names the same phase as the dashboard on every day of every allowed cycle', () => {
-  const names = {MENSTRUALE: 'Faza Menstruale', FOLIKULARE: 'Faza Folikulare', OVULUESE: 'Faza Ovuluese', LUTEALE: 'Faza Luteale'};
+  const names = {MENSTRUALE: 'Faza menstruale', FOLIKULARE: 'Faza folikulare', OVULUESE: 'Faza ovuluese', LUTEALE: 'Faza luteale'};
   for (let cycleLength = 18; cycleLength <= 45; cycleLength++) {
     for (let periodLength = 2; periodLength <= 10; periodLength++) {
       const phases = Object.entries(getPhaseDays(cycleLength, periodLength));
@@ -71,4 +71,39 @@ test('white button text reaches 4.5:1 on the filled button colours', () => {
     const contrast = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
     assert.ok(contrast >= 4.5, `${name}: ${contrast.toFixed(2)}`);
   }
+});
+
+test('nothing is predicted until a date is entered', async () => {
+  const {createHenaStorage, STORAGE_KEYS} = await load('../src/utils/storage.ts');
+  const data = new Map();
+  const store = createHenaStorage({getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value)});
+  assert.equal(store.loadSettings().lastPeriodStart, '');
+  assert.equal(getCycleState('2026-03-10', store.loadSettings()).cycleDay, 0);
+
+  // An unknown date stays unknown after setup, and after a reload
+  store.saveSettings({username: 'Test', lastPeriodStart: '', isOnboardingCompleted: true}, store.loadSettings());
+  assert.equal(store.loadSettings().lastPeriodStart, '');
+  assert.ok(data.has(STORAGE_KEYS.SETTINGS));
+  store.saveCyclePeriod('2026-03-01', null);
+  assert.equal(getCycleState('2026-03-10', store.loadSettings()).cycleDay, 10);
+});
+
+test('cycle lengths come from recorded starts only', () => {
+  const cycle = startDateString => ({id: 1, startDateString, endDateString: null});
+  assert.deepEqual(getRecordedCycleLengths([]), []);
+  assert.deepEqual(getRecordedCycleLengths([cycle('2026-01-01')]), []);
+  assert.deepEqual(getRecordedCycleLengths([cycle('2026-02-28'), cycle('2026-01-01'), cycle('2026-01-29')]), [28, 30]);
+});
+
+test('screens use plain labels: no emoji, no gradients', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  for (const name of readdirSync(dir)) {
+    const source = readFileSync(new URL(name, dir), 'utf8');
+    assert.doesNotMatch(source, /\p{Extended_Pictographic}|bg-gradient/u, name);
+  }
+});
+
+test('moods saved with an emoji read as the plain label', () => {
+  assert.equal(currentLabel('🌸 E qetë'), 'E qetë');
+  assert.equal(currentLabel('🌧️ E pikëlluar'), 'E pikëlluar');
 });
