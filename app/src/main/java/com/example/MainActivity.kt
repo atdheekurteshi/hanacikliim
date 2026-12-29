@@ -43,6 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -195,46 +199,66 @@ fun HenaBottomNavigation(
     currentTab: HenaTab,
     onTabSelected: (HenaTab) -> Unit
 ) {
-    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                HenaNavItem(
-                    icon = Icons.Filled.Home,
-                    label = "Sot",
-                    isSelected = currentTab == HenaTab.SOT,
-                    onClick = { onTabSelected(HenaTab.SOT) },
-                    testTag = "sot_tab"
-                )
-                HenaNavItem(
-                    icon = Icons.Filled.DateRange,
-                    label = "Kalendari",
-                    isSelected = currentTab == HenaTab.KALENDARI,
-                    onClick = { onTabSelected(HenaTab.KALENDARI) },
-                    testTag = "kalendari_tab"
-                )
-                HenaNavItem(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    label = "Ditari",
-                    isSelected = currentTab == HenaTab.DITARI,
-                    onClick = { onTabSelected(HenaTab.DITARI) },
-                    testTag = "ditari_tab"
-                )
-                HenaNavItem(
-                    icon = Icons.Filled.Info,
-                    label = "Këshilla",
-                    isSelected = currentTab == HenaTab.KESHILLA,
-                    onClick = { onTabSelected(HenaTab.KESHILLA) },
-                    testTag = "keshilla_tab"
-                )
-            }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .shadow(
+                elevation = 20.dp,
+                shape = RoundedCornerShape(28.dp),
+                spotColor = CrimsonRose.copy(alpha = 0.25f),
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+            )
+            .border(
+                width = 1.2.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                    )
+                ),
+                shape = RoundedCornerShape(28.dp)
+            ),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+        tonalElevation = 12.dp,
+        shape = RoundedCornerShape(28.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(vertical = 8.dp, horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HenaNavItem(
+                icon = Icons.Filled.Home,
+                label = "Sot",
+                isSelected = currentTab == HenaTab.SOT,
+                onClick = { onTabSelected(HenaTab.SOT) },
+                testTag = "sot_tab"
+            )
+            HenaNavItem(
+                icon = Icons.Filled.DateRange,
+                label = "Kalendari",
+                isSelected = currentTab == HenaTab.KALENDARI,
+                onClick = { onTabSelected(HenaTab.KALENDARI) },
+                testTag = "kalendari_tab"
+            )
+            HenaNavItem(
+                icon = Icons.AutoMirrored.Filled.List,
+                label = "Ditari",
+                isSelected = currentTab == HenaTab.DITARI,
+                onClick = { onTabSelected(HenaTab.DITARI) },
+                testTag = "ditari_tab"
+            )
+            HenaNavItem(
+                icon = Icons.Filled.Info,
+                label = "Këshilla",
+                isSelected = currentTab == HenaTab.KESHILLA,
+                onClick = { onTabSelected(HenaTab.KESHILLA) },
+                testTag = "keshilla_tab"
+            )
         }
     }
 }
@@ -248,32 +272,45 @@ fun RowScope.HenaNavItem(
     testTag: String
 ) {
     val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSurface
+        MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Column(
+    val backgroundColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    } else {
+        Color.Transparent
+    }
+
+    Box(
         modifier = Modifier
             .weight(1f)
             .testTag(testTag)
+            .clip(RoundedCornerShape(20.dp))
+            .background(backgroundColor)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = contentColor
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor
+            )
+        }
     }
 }
 
@@ -311,33 +348,50 @@ fun SotDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (username.isNotBlank()) {
+            Row(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(phaseColor, phaseColor.copy(alpha = 0.4f))))
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Picture(Pictures.MOON, 22.sp)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
                     Text(
-                        text = "Përshëndetje, $username",
+                        text = if (username.isNotBlank()) "Përshëndetje, $username" else "Përshëndetje",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = if (selectedDashboardDate == today) "Sot, $dateFormatted" else dateFormatted,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = if (selectedDashboardDate == today) "Sot" else dateFormatted,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = if (selectedDashboardDate == today) dateFormatted else "Dita e zgjedhur",
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
+            IconButton(
+                onClick = onOpenSettings,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier
+                    .size(48.dp)
+                    .shadow(4.dp, CircleShape, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), CircleShape)
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
                     contentDescription = "Cilësimet",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -350,12 +404,19 @@ fun SotDashboard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(datesList) { date ->
                 val isSelected = date == selectedDashboardDate
                 val isCurrentToday = date == today
                 val stateForDate = viewModel.getCycleState(date, lastPeriodStartStr, cycleLengthVal, periodLengthVal)
+
+                val stateColor = if (stateForDate.cycleDay > 0) {
+                    Color(android.graphics.Color.parseColor(stateForDate.colorHex))
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+                val selectedTextColor = if (stateColor.luminance() > 0.18f) Ink else Color.White
 
                 val dayOfWeekStr = when (date.dayOfWeek.value) {
                     1 -> "Hën"
@@ -370,14 +431,19 @@ fun SotDashboard(
 
                 Column(
                     modifier = Modifier
-                        .width(52.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .width(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(
                             when {
-                                isSelected -> MaterialTheme.colorScheme.onSurface
-                                isCurrentToday -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                else -> Color.Transparent
+                                isSelected -> stateColor
+                                isCurrentToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                else -> MaterialTheme.colorScheme.surface
                             }
+                        )
+                        .border(
+                            1.dp,
+                            if (isCurrentToday) stateColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                            RoundedCornerShape(16.dp)
                         )
                         .selectable(selected = isSelected) { selectedDashboardDate = date }
                         .padding(vertical = 10.dp),
@@ -386,21 +452,21 @@ fun SotDashboard(
                     Text(
                         text = dayOfWeekStr,
                         fontSize = 14.sp,
-                        color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isSelected) selectedTextColor else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = date.dayOfMonth.toString(),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                        color = if (isSelected) selectedTextColor else MaterialTheme.colorScheme.onSurface
                     )
                     if (stateForDate.cycleDay > 0) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Box(
                             modifier = Modifier
                                 .size(8.dp)
-                                .background(Color(android.graphics.Color.parseColor(stateForDate.colorHex)), CircleShape)
+                                .background(if (isSelected) selectedTextColor else stateColor, CircleShape)
                         )
                     }
                 }
@@ -424,57 +490,99 @@ fun SotDashboard(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Where the selected day falls in the cycle
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IFMoonPhaseCanvas(
-                cycleDay = cycleState.cycleDay,
-                cycleLength = cycleLengthVal,
-                phaseColor = phaseColor
-            )
-            Spacer(modifier = Modifier.width(20.dp))
-            Column {
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(265.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(phaseColor.copy(alpha = 0.28f), phaseColor.copy(alpha = 0.08f), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+                .border(
+                    1.5.dp,
+                    Brush.sweepGradient(listOf(phaseColor, phaseColor.copy(alpha = 0.3f), phaseColor)),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IFMoonPhaseCanvas(
+                    cycleDay = cycleState.cycleDay,
+                    cycleLength = cycleLengthVal,
+                    phaseColor = phaseColor
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (hasCycle) "Dita ${cycleState.cycleDay}" else "Ende pa të dhëna",
-                    fontSize = if (hasCycle) 36.sp else 24.sp,
-                    lineHeight = if (hasCycle) 42.sp else 30.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = if (hasCycle) 28.sp else 18.sp,
+                    fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 if (hasCycle) {
-                    // The phase colours are only bright enough for text on the dark background.
-                    val onDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = cycleState.phaseName,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (onDark) phaseColor else MaterialTheme.colorScheme.onBackground
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tagTextColor(phaseColor),
+                        modifier = Modifier
+                            .background(phaseColor.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
+                            .border(1.dp, phaseColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = cycleState.phaseDescription,
-            fontSize = 16.sp,
-            lineHeight = 24.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        if (cycleState.cycleDay > 0) {
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-            CycleIndicatorItem(
-                title = "Menstruacionet e ardhshme",
-                value = inDays(cycleState.nextPeriodDaysLeft),
-                subtitle = cycleState.nextPeriodDateFormatted.substringAfter(", ")
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-            CycleIndicatorItem(
-                title = "Ovulimi i parashikuar",
-                value = inDays(cycleState.ovulationDayLeft),
-                subtitle = if (cycleState.isFertile) "Ditë pjellore" else null
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        Spacer(modifier = Modifier.height(24.dp))
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.outline.copy(alpha = 0.15f), phaseColor.copy(alpha = 0.3f))
+                    ),
+                    RoundedCornerShape(24.dp)
+                ),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = cycleState.phaseDescription,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (cycleState.cycleDay > 0) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CycleIndicatorItem(
+                            title = "Menstruacionet e ardhshme",
+                            value = inDays(cycleState.nextPeriodDaysLeft),
+                            subtitle = cycleState.nextPeriodDateFormatted.substringAfter(", "),
+                            icon = Icons.Filled.DateRange,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                        CycleIndicatorItem(
+                            title = "Ovulimi i parashikuar",
+                            value = inDays(cycleState.ovulationDayLeft),
+                            subtitle = if (cycleState.isFertile) "Ditë pjellore" else null,
+                            icon = Icons.Filled.Info,
+                            accentColor = BlossomGold,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -488,12 +596,20 @@ fun SotDashboard(
                 containerColor = CrimsonRoseStrong,
                 contentColor = Color.White
             ),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(20.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(56.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    spotColor = CrimsonRose.copy(alpha = 0.5f),
+                    ambientColor = CrimsonRose.copy(alpha = 0.2f)
+                )
                 .testTag("submit_button")
         ) {
+            Icon(imageVector = Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Regjistro të dhënat e sotme",
                 fontSize = 16.sp,
@@ -535,72 +651,104 @@ fun WaterTrackerCard(
     val loggedWater = allSettings[waterKey]?.toIntOrNull() ?: 0
     val targetWater = 2000
     val progress = (loggedWater.toFloat() / targetWater).coerceIn(0f, 1f)
-    val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "Uji",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "$loggedWater / $targetWater ml",
-                maxLines = 1,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(fraction = progress)
-                    .background(AquaHydrate)
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(250, 500).forEach { ml ->
-                OutlinedButton(
-                    onClick = { viewModel.updateSetting(waterKey, (loggedWater + ml).toString()) },
-                    border = hairline,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                    modifier = Modifier.weight(1f).height(48.dp)
-                ) {
-                    Text("+$ml ml", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(AquaHydrate.copy(alpha = 0.3f), MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                ),
+                RoundedCornerShape(24.dp)
+            ),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(36.dp).background(AquaHydrate.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Picture(Pictures.WATER, 18.sp)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Uji",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
+                Text(
+                    text = "$loggedWater / $targetWater ml",
+                    maxLines = 1,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tagTextColor(AquaHydrate),
+                    modifier = Modifier
+                        .background(AquaHydrate.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                        .border(1.dp, AquaHydrate.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                )
             }
 
-            if (loggedWater > 0) {
-                OutlinedButton(
-                    onClick = { viewModel.updateSetting(waterKey, (loggedWater - 250).coerceAtLeast(0).toString()) },
-                    border = hairline,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Hiq 250 ml" }
-                ) {
-                    Text("−", fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(12.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(fraction = progress)
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(AquaHydrate, Color(0xFF0088FF))))
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(250, 500).forEach { ml ->
+                    Button(
+                        onClick = { viewModel.updateSetting(waterKey, (loggedWater + ml).toString()) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF3B82F6).copy(alpha = 0.15f),
+                            contentColor = tagTextColor(Color(0xFF8AB4FF))
+                        ),
+                        modifier = Modifier.weight(1f).height(48.dp)
+                    ) {
+                        Text("+$ml ml", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                if (loggedWater > 0) {
+                    Button(
+                        onClick = { viewModel.updateSetting(waterKey, (loggedWater - 250).coerceAtLeast(0).toString()) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(48.dp).semantics { contentDescription = "Hiq 250 ml" }
+                    ) {
+                        Text("−", fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
+                    }
                 }
             }
         }
@@ -635,7 +783,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
@@ -731,8 +879,8 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                contentColor = MaterialTheme.colorScheme.onSurface
+                                containerColor = CrimsonRose.copy(alpha = 0.12f),
+                                contentColor = MaterialTheme.colorScheme.primary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
@@ -764,8 +912,8 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                contentColor = MaterialTheme.colorScheme.onSurface
+                                containerColor = CrimsonRose.copy(alpha = 0.12f),
+                                contentColor = MaterialTheme.colorScheme.primary
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
@@ -998,7 +1146,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                        .background(CrimsonRose.copy(alpha = 0.08f))
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
@@ -1206,12 +1354,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isCurrentEditing) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                    if (isCurrentEditing) CrimsonRose.copy(alpha = 0.08f)
                                     else MaterialTheme.colorScheme.background.copy(alpha = 0.5f)
                                 )
                                 .border(
                                     width = if (isCurrentEditing) 1.5.dp else 0.dp,
-                                    color = if (isCurrentEditing) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                    color = if (isCurrentEditing) CrimsonRose else Color.Transparent,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 .clickable(enabled = !saving && deleteTarget == null) {
@@ -1235,7 +1383,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (cycle.endDateString == null) MaterialTheme.colorScheme.onSurface else CrimsonRose)
+                                            .background(if (cycle.endDateString == null) Color(0xFF10B981) else CrimsonRose)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
@@ -1385,28 +1533,53 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
 }
 
 @Composable
-fun CycleIndicatorItem(title: String, value: String, subtitle: String?) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+fun CycleIndicatorItem(
+    title: String,
+    value: String,
+    subtitle: String?,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
+            .padding(12.dp)
     ) {
+        Icon(imageVector = icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(text = title, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            text = title,
+            text = value,
             fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).padding(end = 12.dp)
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
         )
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = value,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (subtitle != null) {
-                Text(text = subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        if (subtitle != null) {
+            Text(text = subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** The accent colours are only bright enough for text on the dark background. */
+@Composable
+private fun tagTextColor(accent: Color): Color = when {
+    MaterialTheme.colorScheme.background.luminance() > 0.5f -> MaterialTheme.colorScheme.onSurface
+    accent == CrimsonRose -> CrimsonRoseSoft
+    else -> accent
+}
+
+@Composable
+fun MiniTag(text: String, color: Color, picture: String? = null) {
+    Row(
+        modifier = Modifier
+            .background(color.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = tagTextColor(color))
+        Picture(picture, 12.sp)
     }
 }
 
@@ -1418,27 +1591,54 @@ fun IFMoonPhaseCanvas(
     phaseColor: Color
 ) {
     val unlit = MaterialTheme.colorScheme.surfaceVariant
+    val orbit = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
 
-    Canvas(modifier = Modifier.size(96.dp)) {
-        val radius = size.minDimension / 2f
-        drawCircle(color = unlit, radius = radius)
-        if (cycleDay <= 0) return@Canvas
+    Canvas(modifier = Modifier.size(130.dp)) {
+        val radius = size.minDimension * 0.38f
+        val orbitRadius = radius + 9.dp.toPx()
 
-        val progress = (cycleDay - 1).toFloat() / cycleLength
-        val waxing = progress <= 0.5f
-        // Half the width of the line between light and shadow; negative once more than half is lit.
-        val terminator = kotlin.math.cos(2 * Math.PI * progress).toFloat() * radius
-        val halfWidth = kotlin.math.abs(terminator)
-        val lit = Path().apply {
-            arcTo(Rect(center, radius), -90f, if (waxing) 180f else -180f, true)
-            val curve = Rect(center.x - halfWidth, center.y - radius, center.x + halfWidth, center.y + radius)
-            arcTo(curve, 90f, if (waxing == (terminator > 0)) -180f else 180f, false)
-            close()
+        // How much of the cycle has passed
+        drawCircle(color = orbit, radius = orbitRadius, style = Stroke(1.dp.toPx()))
+        if (cycleDay > 0) {
+            drawArc(
+                color = phaseColor.copy(alpha = 0.8f),
+                startAngle = -90f,
+                sweepAngle = (cycleDay.toFloat() / cycleLength).coerceIn(0f, 1f) * 360f,
+                useCenter = false,
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+                topLeft = Offset(center.x - orbitRadius, center.y - orbitRadius),
+                size = androidx.compose.ui.geometry.Size(orbitRadius * 2, orbitRadius * 2)
+            )
         }
-        drawPath(lit, phaseColor)
+
+        drawCircle(color = phaseColor.copy(alpha = 0.15f), radius = radius + 3.dp.toPx())
+        drawCircle(color = unlit, radius = radius)
+
+        if (cycleDay > 0) {
+            val progress = (cycleDay - 1).toFloat() / cycleLength
+            val waxing = progress <= 0.5f
+            // Half the width of the line between light and shadow; negative once more than half is lit.
+            val terminator = kotlin.math.cos(2 * Math.PI * progress).toFloat() * radius
+            val halfWidth = kotlin.math.abs(terminator)
+            val lit = Path().apply {
+                arcTo(Rect(center, radius), -90f, if (waxing) 180f else -180f, true)
+                val curve = Rect(center.x - halfWidth, center.y - radius, center.x + halfWidth, center.y + radius)
+                arcTo(curve, 90f, if (waxing == (terminator > 0)) -180f else 180f, false)
+                close()
+            }
+            drawPath(lit, phaseColor)
+        }
+
+        // Craters
+        listOf(Triple(-0.3f, -0.2f, 0.2f), Triple(0.4f, 0.3f, 0.12f), Triple(-0.1f, 0.5f, 0.08f)).forEach { (x, y, r) ->
+            drawCircle(
+                color = Color.White.copy(alpha = 0.12f),
+                radius = radius * r,
+                center = Offset(center.x + radius * x, center.y + radius * y)
+            )
+        }
     }
 }
-
 
 private enum class DayMark(val label: String) {
     RECORDED("Menstruacione të regjistruara"),
@@ -1515,7 +1715,7 @@ fun KalendariView(viewModel: HenaViewModel) {
         // Month Selector Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -1699,7 +1899,7 @@ fun KalendariView(viewModel: HenaViewModel) {
 
         Card(
             modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -1729,8 +1929,8 @@ fun KalendariView(viewModel: HenaViewModel) {
                     Button(
                         onClick = { showLogDialog = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = CrimsonRose.copy(alpha = 0.12f),
+                            contentColor = MaterialTheme.colorScheme.primary
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -1791,38 +1991,95 @@ fun KalendariView(viewModel: HenaViewModel) {
 }
 
 @Composable
-fun DetailBadgeRow(label: String, value: String) {
+private fun DetailBadgeRow(label: String, value: String, color: Color, picture: String?) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(112.dp)
-        )
-        Text(
-            text = value,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
+        Text(text = label, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MiniTag(value, color, picture)
     }
 }
 
 private val LEVELS = listOf("Asnjë", "Lehtë", "Mesatare", "Shumë")
 
-/** What was recorded on one day, in the same order everywhere. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SymptomTags(log: PeriodDay) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        symptomLabels(log.symptoms).forEach { MiniTag(it, CrimsonRose) }
+    }
+}
+
+@Composable
+private fun DayNotes(log: PeriodDay) {
+    Text(
+        text = log.notes,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
+            .padding(10.dp)
+    )
+}
+
+/** Everything recorded on the day chosen in the calendar. */
 @Composable
 private fun DayDetails(log: PeriodDay) {
-    if (log.flow > 0) DetailBadgeRow("Rrjedhja", LEVELS[log.flow])
-    if (log.pain > 0) DetailBadgeRow("Dhimbja", LEVELS[log.pain])
-    if (log.mood.isNotEmpty()) DetailBadgeRow("Humori", currentLabel(log.mood))
-    if (log.symptoms.isNotEmpty()) DetailBadgeRow("Simptomat", symptomLabels(log.symptoms).joinToString(", "))
-    if (log.notes.isNotBlank()) DetailBadgeRow("Shënime", log.notes)
+    if (log.flow > 0) DetailBadgeRow("Rrjedhja", LEVELS[log.flow], CrimsonRose, Pictures.FLOW.repeat(log.flow))
+    if (log.pain > 0) DetailBadgeRow("Dhimbja", LEVELS[log.pain], TwilightPurple, Pictures.PAIN.repeat(log.pain))
+    if (log.mood.isNotEmpty()) {
+        val mood = currentLabel(log.mood)
+        DetailBadgeRow("Humori", mood, BlossomGold, Pictures.moods[mood])
+    }
+    if (log.symptoms.isNotEmpty()) {
+        Text(
+            text = "Simptomat",
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
+        )
+        SymptomTags(log)
+    }
+    if (log.notes.isNotBlank()) {
+        Spacer(modifier = Modifier.height(10.dp))
+        DayNotes(log)
+    }
+}
+
+/** The same, shortened to tags for the diary list. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DayTags(log: PeriodDay) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (log.flow > 0) MiniTag("Rrjedhja: ${LEVELS[log.flow]}", CrimsonRose, Pictures.FLOW.repeat(log.flow))
+        if (log.pain > 0) MiniTag("Dhimbja: ${LEVELS[log.pain]}", TwilightPurple, Pictures.PAIN.repeat(log.pain))
+        if (log.mood.isNotEmpty()) {
+            val mood = currentLabel(log.mood)
+            MiniTag(mood, BlossomGold, Pictures.moods[mood])
+        }
+    }
+    if (log.symptoms.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = symptomLabels(log.symptoms).joinToString(", "),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    if (log.notes.isNotBlank()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        DayNotes(log)
+    }
 }
 
 // --- TAB 3: DITARI (LOGS VIEW) ---
@@ -1863,7 +2120,7 @@ fun DitariView(viewModel: HenaViewModel) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (activeSubTab == DitariSubTab.LISTA) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+                    .background(if (activeSubTab == DitariSubTab.LISTA) CrimsonRoseStrong else Color.Transparent)
                     .clickable { activeSubTab = DitariSubTab.LISTA }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
@@ -1872,14 +2129,14 @@ fun DitariView(viewModel: HenaViewModel) {
                     text = "Regjistrimet",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = if (activeSubTab == DitariSubTab.LISTA) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (activeSubTab == DitariSubTab.LISTA) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (activeSubTab == DitariSubTab.STATISTIKAT) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+                    .background(if (activeSubTab == DitariSubTab.STATISTIKAT) CrimsonRoseStrong else Color.Transparent)
                     .clickable { activeSubTab = DitariSubTab.STATISTIKAT }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
@@ -1888,7 +2145,7 @@ fun DitariView(viewModel: HenaViewModel) {
                     text = "Statistikat",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = if (activeSubTab == DitariSubTab.STATISTIKAT) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (activeSubTab == DitariSubTab.STATISTIKAT) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1935,7 +2192,7 @@ fun DitariView(viewModel: HenaViewModel) {
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                DayDetails(log)
+                                DayTags(log)
                             }
                         }
                     }
@@ -1968,54 +2225,58 @@ fun HenaStatisticsSection(allPeriodDays: List<PeriodDay>, viewModel: HenaViewMod
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        CycleIndicatorItem("Ditë të regjistruara", "$totalDays", null)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-        CycleIndicatorItem("Ditë me rrjedhje", "${allPeriodDays.count { it.flow > 0 }}", null)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-        CycleIndicatorItem("Dhimbja mesatare", "$averagePain nga 3", null)
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            StatCard("Ditë të regjistruara", "$totalDays", CrimsonRose)
+            StatCard("Ditë me rrjedhje", "${allPeriodDays.count { it.flow > 0 }}", CrimsonRose)
+            StatCard("Dhimbja mesatare", "$averagePain nga 3", TwilightPurple)
+        }
 
         val recentDays = allPeriodDays.take(7)
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Rrjedhja dhe dhimbja",
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Row(
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf("Rrjedhja" to CrimsonRose, "Dhimbja" to MaterialTheme.colorScheme.secondary).forEach { (name, color) ->
-                Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
-                Text(
-                    text = name,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 6.dp, end = 16.dp)
-                )
-            }
-        }
-        recentDays.forEach { day ->
+        StatSection {
+            Text(
+                text = "Rrjedhja dhe dhimbja",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp)
-                    .clearAndSetSemantics {
-                        contentDescription = "${viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString))}. " +
-                            "Rrjedhja: ${LEVELS[day.flow]}. Dhimbja: ${LEVELS[day.pain]}."
-                    },
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString)).substringAfter(", "),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(112.dp)
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LevelBar(day.flow, CrimsonRose)
-                    LevelBar(day.pain, MaterialTheme.colorScheme.secondary)
+                listOf("Rrjedhja" to CrimsonRose, "Dhimbja" to MaterialTheme.colorScheme.secondary).forEach { (name, color) ->
+                    Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
+                    Text(
+                        text = name,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp, end = 16.dp)
+                    )
+                }
+            }
+            recentDays.forEach { day ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .clearAndSetSemantics {
+                            contentDescription = "${viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString))}. " +
+                                "Rrjedhja: ${LEVELS[day.flow]}. Dhimbja: ${LEVELS[day.pain]}."
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString)).substringAfter(", "),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(112.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LevelBar(day.flow, CrimsonRose)
+                        LevelBar(day.pain, MaterialTheme.colorScheme.secondary)
+                    }
                 }
             }
         }
@@ -2023,6 +2284,35 @@ fun HenaStatisticsSection(allPeriodDays: List<PeriodDay>, viewModel: HenaViewMod
         FrequencyList("Simptomat më të shpeshta", symptomCounts, totalDays)
         FrequencyList("Humori", moodCounts, totalDays)
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun RowScope.StatCard(label: String, value: String, color: Color) {
+    Card(
+        modifier = Modifier.weight(1f).fillMaxHeight(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp).fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = tagTextColor(color))
+        }
+    }
+}
+
+@Composable
+private fun StatSection(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), content = content)
     }
 }
 
@@ -2049,28 +2339,49 @@ private fun LevelBar(level: Int, color: Color) {
 @Composable
 private fun FrequencyList(title: String, counts: List<Pair<String, Int>>, totalDays: Int) {
     if (counts.isEmpty()) return
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        text = title,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-    Spacer(modifier = Modifier.height(4.dp))
-    counts.forEach { (name, count) ->
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            Text("$count nga $totalDays ditë", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    StatSection {
+        Text(
+            text = title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        counts.forEach { (name, count) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Picture(Pictures.moods[name])
+                Text(name, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Text("$count nga $totalDays ditë", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(count.toFloat() / totalDays)
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(CrimsonRose, TwilightPurple)))
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun EmptyDiary(title: String, text: String) {
-    Column(modifier = Modifier.padding(top = 16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp, end = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Picture(Pictures.DIARY, 40.sp)
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
             fontSize = 18.sp,
@@ -2078,7 +2389,13 @@ private fun EmptyDiary(title: String, text: String) {
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(4.dp))
-        Text(text = text, fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = text,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -2146,7 +2463,7 @@ fun KeshillaView(viewModel: HenaViewModel) {
             )
         ),
         PhaseAdvice(
-            "Faza luteale", LutealBlue, phaseDays.luteal,
+            "Faza luteale", BubblegumPink, phaseDays.luteal,
             "Progesteroni rritet pas ovulimit. Para menstruacioneve mund të shfaqen fryrje, gjoks i ndjeshëm ose ndryshime humori.",
             listOf(
                 "Ushqimi" to listOf(
@@ -2181,15 +2498,15 @@ fun KeshillaView(viewModel: HenaViewModel) {
         advice.forEach { phase ->
             // Start with today's phase open; it is only known once the saved dates are read.
             key(phase.name, cycleDay) { PhaseAdviceSection(phase, isCurrent = cycleDay in phase.days) }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        StatSection {
         Text(
             text = "Kur të flisni me mjekun",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -2198,6 +2515,7 @@ fun KeshillaView(viewModel: HenaViewModel) {
             lineHeight = 24.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        }
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
@@ -2206,15 +2524,31 @@ fun KeshillaView(viewModel: HenaViewModel) {
 private fun PhaseAdviceSection(phase: PhaseAdvice, isCurrent: Boolean) {
     var expanded by remember { mutableStateOf(isCurrent) }
 
-    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                1.dp,
+                if (expanded) phase.color.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                RoundedCornerShape(20.dp)
+            )
+            .animateContentSize()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClickLabel = if (expanded) "Mbyll" else "Hap") { expanded = !expanded }
-                .padding(vertical = 14.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.size(12.dp).background(phase.color, CircleShape))
+            Box(
+                modifier = Modifier.size(40.dp).background(phase.color.copy(alpha = 0.15f), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Picture(Pictures.phases[phase.name], 20.sp)
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -2240,6 +2574,7 @@ private fun PhaseAdviceSection(phase: PhaseAdvice, isCurrent: Boolean) {
         }
 
         if (expanded) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(
                 text = phase.overview,
                 fontSize = 16.sp,
@@ -2252,17 +2587,18 @@ private fun PhaseAdviceSection(phase: PhaseAdvice, isCurrent: Boolean) {
                     text = title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = tagTextColor(phase.color)
                 )
                 items.forEach { item ->
                     Row(modifier = Modifier.padding(top = 4.dp)) {
-                        Text("•", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("•", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = phase.color)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(item, fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
             Spacer(modifier = Modifier.height(18.dp))
+            }
         }
     }
 }
@@ -2439,8 +2775,9 @@ fun SymptomLogDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            shape = RoundedCornerShape(16.dp),
+                .padding(vertical = 12.dp)
+                .shadow(24.dp, RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(
@@ -2492,11 +2829,11 @@ fun SymptomLogDialog(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (flow == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+                                    if (flow == index) CrimsonRoseStrong else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (flow == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (flow == index) CrimsonRoseStrong else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) flow = index }
@@ -2507,7 +2844,7 @@ fun SymptomLogDialog(
                                 text = label,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (flow == index) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                                color = if (flow == index) Color.White else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -2533,11 +2870,11 @@ fun SymptomLogDialog(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (pain == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+                                    if (pain == index) TwilightPurpleStrong else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (pain == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
+                                    if (pain == index) TwilightPurpleStrong else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) pain = index }
@@ -2548,7 +2885,7 @@ fun SymptomLogDialog(
                                 text = label,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (pain == index) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                                color = if (pain == index) Color.White else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -2575,21 +2912,24 @@ fun SymptomLogDialog(
                                 .padding(bottom = 4.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+                                    if (isSelected) BlossomGold else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (isSelected) BlossomGold else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) mood = m }
                                 .padding(horizontal = 10.dp, vertical = 14.dp)
                         ) {
-                            Text(
-                                text = m,
-                                fontSize = 14.sp,
-                                color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Picture(Pictures.moods[m])
+                                Text(
+                                    text = m,
+                                    fontSize = 14.sp,
+                                    color = if (isSelected) Ink else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
                 }
@@ -2615,11 +2955,11 @@ fun SymptomLogDialog(
                                 .padding(bottom = 4.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) {
@@ -2631,7 +2971,7 @@ fun SymptomLogDialog(
                             Text(
                                 text = s,
                                 fontSize = 14.sp,
-                                color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -2769,8 +3109,9 @@ fun SettingsDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            shape = RoundedCornerShape(16.dp),
+                .padding(vertical = 12.dp)
+                .shadow(24.dp, RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(
@@ -3008,7 +3349,7 @@ fun SettingsDialog(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.onSurface) // Emerald green
+                                            .background(Color(0xFF10B981))
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
@@ -3502,8 +3843,8 @@ fun SettingsDialog(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                contentColor = MaterialTheme.colorScheme.onSurface
+                                containerColor = CrimsonRose.copy(alpha = 0.12f),
+                                contentColor = MaterialTheme.colorScheme.primary
                             ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -3609,7 +3950,9 @@ fun PinLockScreen(viewModel: HenaViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(
+                Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background))
+            )
             .statusBarsPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -3622,7 +3965,7 @@ fun PinLockScreen(viewModel: HenaViewModel) {
             modifier = Modifier
                 .size(80.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(CrimsonRose.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

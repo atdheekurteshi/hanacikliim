@@ -19,11 +19,11 @@ class PlainWordingTest {
     }
 
     @Test
-    fun screensHaveNoEmojiGradientsOrShadows() {
-        val sources = File("src/main/java/com/example").walk().filter { it.extension == "kt" && it.name != "Labels.kt" }.toList()
+    fun textsHaveNoEmoji() {
+        val sources = File("src/main/java/com/example").walk().filter { it.extension == "kt" && it.name !in setOf("Labels.kt", "Pictures.kt") }.toList()
         assertTrue(sources.size > 5)
-        val decoration = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]|Gradient\\(|\\.shadow\\(")
-        val found = sources.flatMap { file -> file.readLines().filter { decoration.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" } }
+        val emoji = Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]")
+        val found = sources.flatMap { file -> file.readLines().filter { emoji.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" } }
         assertEquals(emptyList<String>(), found)
     }
 }

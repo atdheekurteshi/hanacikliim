@@ -364,18 +364,18 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
             cycleDay in (pLen + 1) until fertileStart -> {
                 phaseName = "Faza folikulare"
                 phaseDescription = "Estrogjeni rritet pas menstruacioneve. Mund të keni më shumë energji se në ditët e para."
-                colorHex = "#B9A4FF"
+                colorHex = "#A88BFF"
             }
             cycleDay in fertileStart..fertileEnd -> {
                 phaseName = "Faza ovuluese"
                 phaseDescription = "Sipas datave tuaja, këto janë ditët më pjellore të ciklit. Është vetëm një vlerësim dhe nuk duhet përdorur si kontracepsion."
-                colorHex = "#F2B84B"
+                colorHex = "#FFB800"
                 isFertile = true
             }
             else -> {
                 phaseName = "Faza luteale"
                 phaseDescription = "Progesteroni rritet pas ovulimit. Mund të shfaqen shenja të PMS, si fryrje ose ndryshime humori."
-                colorHex = "#8FB0D6"
+                colorHex = "#FF66B2"
             }
         }
 
