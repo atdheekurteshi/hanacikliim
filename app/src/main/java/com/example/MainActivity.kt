@@ -2754,6 +2754,7 @@ fun SettingsDialog(
     
     // Simplifies selecting date: text input for birth/reference date
     var lastStartInput by remember { mutableStateOf(lastPeriodStartStr) }
+    var lastStartInvalid by remember { mutableStateOf(false) }
 
     var isPinSetupVisible by remember { mutableStateOf(false) }
     var pinSetupStep by remember { mutableIntStateOf(1) } // 1 = Enter new PIN, 2 = Confirm new PIN, 3 = Enter existing PIN to disable
@@ -2932,7 +2933,8 @@ fun SettingsDialog(
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
                     value = lastStartInput,
-                    onValueChange = { lastStartInput = it },
+                    onValueChange = { lastStartInput = it; lastStartInvalid = false },
+                    isError = lastStartInvalid,
                     placeholder = { Text("Shembull: 2026-05-24") },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
@@ -3513,6 +3515,17 @@ fun SettingsDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                if (lastStartInvalid) {
+                    Text(
+                        text = "Cilësimet nuk u ruajtën. Data e menstruacioneve të fundit duhet shkruar viti-muaji-dita, p.sh. 2026-05-24.",
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
+
                 // Config save/dismiss
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -3532,18 +3545,17 @@ fun SettingsDialog(
 
                     Button(
                         onClick = {
-                            // Validate format
-                            val finalDateString = try {
-                                LocalDate.parse(lastStartInput)
-                                lastStartInput
-                            } catch (e: Exception) {
-                                lastPeriodStartStr
+                            // Empty keeps the saved date. Anything else must be a real date.
+                            val typedDate = lastStartInput.trim()
+                            if (typedDate.isNotEmpty() && runCatching { LocalDate.parse(typedDate) }.isFailure) {
+                                lastStartInvalid = true
+                                return@Button
                             }
                             viewModel.updateSettings(
                                 name = nameInput,
                                 cLength = cycleSlider,
                                 pLength = periodSlider,
-                                lastStartStr = finalDateString
+                                lastStartStr = typedDate
                             )
                             onDismiss()
                         },

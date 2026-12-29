@@ -246,7 +246,7 @@ class HenaViewModel(private val repository: PeriodRepository) : ViewModel() {
 
     fun updateSettings(name: String, cLength: Int, pLength: Int, lastStartStr: String) {
         viewModelScope.launch {
-            repository.insertSetting("username", name.trim().ifEmpty { "Vajzë" })
+            repository.insertSetting("username", name.trim())
             repository.insertSetting("cycle_length", cLength.coerceIn(15, 45).toString())
             repository.insertSetting("period_length", pLength.coerceIn(2, 10).toString())
             if (lastStartStr.isNotEmpty()) {
