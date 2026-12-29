@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { Emoji, PICTURES } from './Emoji';
 import { AppSettings } from '../types';
 import { getTodayISO } from '../utils/cycle';
 import { DEFAULT_SETTINGS } from '../utils/storage';
@@ -66,11 +68,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div role="dialog" aria-label="Konfigurimi" className="w-full max-w-md surface rounded-2xl p-6 max-h-[92vh] flex flex-col justify-between">
-        <div className="min-h-0 overflow-y-auto no-scrollbar -mx-1 px-1">
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center p-4">
+      <div role="dialog" aria-label="Konfigurimi" className="w-full max-w-md surface rounded-3xl p-6 shadow-2xl relative overflow-hidden max-h-[92vh] flex flex-col justify-between">
+        <div aria-hidden="true" className="absolute -left-10 -top-10 w-36 h-36 rounded-full bg-rose-brand/20 blur-3xl pointer-events-none" />
+        <div aria-hidden="true" className="absolute -right-10 -bottom-10 w-36 h-36 rounded-full bg-lilac/20 blur-3xl pointer-events-none" />
+        <div className="min-h-0 overflow-y-auto no-scrollbar relative -mx-1 px-1">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs text-muted">Hapi {step} nga {STEPS}</span>
+            <span className="text-xs font-bold text-lilac">Hapi {step} nga {STEPS}</span>
             {onClose && (
               <button
                 onClick={onClose}
@@ -81,16 +85,20 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             )}
           </div>
 
-          <div aria-hidden="true" className="flex gap-1.5 mb-6">
-            {Array.from({ length: STEPS }, (_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full ${i < step ? 'bg-paper' : 'bg-white/15'}`} />
-            ))}
+          <div aria-hidden="true" className="h-1.5 mb-6 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-rose-brand via-lilac to-gold transition-all duration-300"
+              style={{ width: `${(step / STEPS) * 100}%` }}
+            />
           </div>
 
           {step === 1 && (
             <div>
-              <h2 className="text-2xl font-bold text-white">Mirë se vini në Hëna</h2>
-              <p className="mt-2 text-sm text-muted">
+              <div className="w-16 h-16 mx-auto mb-4 rounded-3xl bg-gradient-to-tr from-rose-brand to-lilac flex items-center justify-center text-3xl shadow-xl">
+                <Emoji symbol={PICTURES.moon} />
+              </div>
+              <h2 className="text-2xl font-bold text-white text-center">Mirë se vini në Hëna</h2>
+              <p className="mt-2 text-sm text-muted text-center">
                 Shënoni menstruacionet dhe simptomat, dhe shihni kur priten të ardhshmet.
               </p>
 
@@ -108,17 +116,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 className={FIELD}
               />
 
-              <h3 className="mt-6 text-sm font-semibold text-white">Ku ruhen të dhënat</h3>
+              <div className="mt-6 p-4 rounded-2xl bg-white/5 border border-emerald-500/30">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
+                  <ShieldCheck aria-hidden="true" className="w-4 h-4 shrink-0" />
+                  Ku ruhen të dhënat
+                </h3>
               <p className="mt-1 text-xs text-muted">
                 Shënimet ruhen në këtë shfletues pa enkriptim nga aplikacioni. PIN-i kufizon pamjen, por nuk enkripton të dhënat. Funksionet AI mund të dërgojnë të dhëna te shërbime të jashtme kur përdoren. Përdorni vetëm të dhëna prove deri në përfundimin e kontrollit të privatësisë.
               </p>
+              </div>
             </div>
           )}
 
           {step === 2 && (
             <div>
-              <h2 className="text-2xl font-bold text-white">Cikli juaj</h2>
-              <p className="mt-2 text-sm text-muted">
+              <h2 className="text-2xl font-bold text-white text-center">Cikli juaj</h2>
+              <p className="mt-2 text-sm text-muted text-center">
                 Parashikimi llogaritet nga këto të dhëna. Mund t'i ndryshoni më vonë te cilësimet.
               </p>
 
@@ -153,7 +166,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="mt-4">
                 <div className="flex justify-between items-baseline">
                   <span className="text-sm font-semibold text-white">Gjatësia e ciklit</span>
-                  <span className="font-bold text-white">{cycleLength} ditë</span>
+                  <span className="font-bold text-rose-soft">{cycleLength} ditë</span>
                 </div>
                 <input
                   type="range"
@@ -171,7 +184,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div className="mt-5">
                 <div className="flex justify-between items-baseline">
                   <span className="text-sm font-semibold text-white">Sa ditë zgjasin menstruacionet</span>
-                  <span className="shrink-0 font-bold text-white">{periodLength} ditë</span>
+                  <span className="shrink-0 font-bold text-rose-soft">{periodLength} ditë</span>
                 </div>
                 <input
                   type="range"
@@ -189,8 +202,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
           {step === 3 && (
             <div>
-              <h2 className="text-2xl font-bold text-white">Kodi PIN</h2>
-              <p className="mt-2 text-sm text-muted">
+              <h2 className="text-2xl font-bold text-white text-center">Kodi PIN</h2>
+              <p className="mt-2 text-sm text-muted text-center">
                 Nëse e përdorni telefonin edhe me të tjerë, Hëna mund të kërkojë një kod sa herë hapet. Ky hap nuk është i detyrueshëm.
               </p>
 
@@ -235,11 +248,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
         )}
 
-        <div className="shrink-0 flex gap-3 pt-5">
+        <div className="shrink-0 relative flex gap-3 pt-5">
           {step > 1 && (
             <button
               onClick={() => setStep(step - 1)}
-              className="px-5 rounded-xl border border-white/20 hover:bg-white/5 text-white font-semibold text-sm transition cursor-pointer"
+              className="px-5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition cursor-pointer"
             >
               Mbrapa
             </button>
@@ -247,9 +260,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           <button
             onClick={step < STEPS ? () => setStep(step + 1) : handleFinish}
             disabled={step === STEPS && (!validPin || !!conflict)}
-            className="flex-1 py-3 rounded-xl bg-rose-strong text-white font-bold text-sm transition disabled:opacity-50 cursor-pointer"
+            className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-rose-strong to-lilac-strong text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
           >
             {step < STEPS ? 'Vazhdo' : 'Përfundo'}
+            {step < STEPS && <ArrowRight aria-hidden="true" className="w-4 h-4" />}
           </button>
         </div>
       </div>

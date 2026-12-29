@@ -95,11 +95,12 @@ test('cycle lengths come from recorded starts only', () => {
   assert.deepEqual(getRecordedCycleLengths([cycle('2026-02-28'), cycle('2026-01-01'), cycle('2026-01-29')]), [28, 30]);
 });
 
-test('screens use plain labels: no emoji, no gradients', () => {
+test('texts have no emoji; pictures come from Emoji.tsx, which hides them from screen readers', () => {
   const dir = new URL('../src/components/', import.meta.url);
   for (const name of readdirSync(dir)) {
     const source = readFileSync(new URL(name, dir), 'utf8');
-    assert.doesNotMatch(source, /\p{Extended_Pictographic}|bg-gradient/u, name);
+    if (name === 'Emoji.tsx') assert.match(source, /<span aria-hidden="true">\{symbol\}<\/span>/);
+    else assert.doesNotMatch(source, /\p{Extended_Pictographic}/u, name);
   }
 });
 

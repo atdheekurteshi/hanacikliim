@@ -41,7 +41,7 @@ export function DailyDeleteDialog({
         event.preventDefault();
         close(onCancel);
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-white/20 bg-panel p-6 text-white backdrop:bg-black/70"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-white/20 bg-panel p-6 text-white backdrop:bg-black/70"
     >
       <h2 id="daily-delete-title" className="text-lg font-bold">{title}</h2>
       <p id="daily-delete-description" className="mt-3 text-sm text-[#D7D0E8]">

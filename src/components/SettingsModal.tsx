@@ -1,6 +1,6 @@
 import {PrivacyControls} from './PrivacyControls';
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Calendar as CalendarIcon, Lock, Settings, User, X } from 'lucide-react';
 import { AppSettings } from '../types';
 import { hashPin } from '../utils/pin';
 
@@ -82,11 +82,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-      <div className="w-full max-w-md surface rounded-2xl p-6 border border-white/15 max-h-[90vh] overflow-y-auto no-scrollbar">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="w-full max-w-md surface rounded-3xl p-6 shadow-2xl border border-white/15 max-h-[90vh] overflow-y-auto no-scrollbar">
         {/* Modal Header */}
         <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/10">
-          <h2 className="font-bold text-2xl text-white">Cilësimet</h2>
+          <h2 className="font-bold text-2xl text-white flex items-center gap-2">
+            <Settings aria-hidden="true" className="w-6 h-6 text-lilac" />
+            Cilësimet
+          </h2>
           <button
             onClick={onClose}
             aria-label="Mbyll cilësimet"
@@ -108,7 +111,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="space-y-6">
           {/* User Profile */}
           <div className="space-y-2">
-            <label className="block text-sm font-bold text-white">
+            <label className="flex items-center gap-1.5 text-sm font-bold text-white">
+              <User aria-hidden="true" className="w-4 h-4 text-rose-soft" />
               Emri juaj
             </label>
             <input
@@ -120,9 +124,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </div>
 
+          {onReopenOnboarding && (
+            <div className="p-3 rounded-2xl bg-gradient-to-r from-lilac/20 to-rose-brand/20 border border-lilac/30 flex items-center justify-between gap-3">
+              <p className="text-sm text-white">Kaloni përsëri hapat e fillimit</p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onReopenOnboarding();
+                }}
+                className="shrink-0 px-4 rounded-xl bg-lilac-strong shadow-md text-white font-semibold text-sm cursor-pointer"
+              >
+                Hap konfigurimin
+              </button>
+            </div>
+          )}
+
           {/* Cycle Parameters */}
           <div className="space-y-4 pt-2 border-t border-white/10">
-            <h3 className="text-base font-bold text-white">
+            <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+              <CalendarIcon aria-hidden="true" className="w-4 h-4 text-gold" />
               Cikli
             </h3>
 
@@ -130,7 +151,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="text-muted">Gjatësia e ciklit</span>
-                <span className="font-bold text-white">{cycleLength} ditë</span>
+                <span className="font-bold text-rose-soft">{cycleLength} ditë</span>
               </div>
               <input
                 type="range"
@@ -151,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="flex justify-between items-center text-xs mb-1">
                 <span className="text-muted">Sa ditë zgjasin menstruacionet</span>
-                <span className="font-bold text-white">{periodLength} ditë</span>
+                <span className="font-bold text-rose-soft">{periodLength} ditë</span>
               </div>
               <input
                 type="range"
@@ -187,7 +208,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="space-y-3 pt-2 border-t border-white/10">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+                  <Lock aria-hidden="true" className="w-4 h-4 text-lilac" />
                   Kodi PIN
                 </h3>
                 <p className="text-xs text-muted">
@@ -207,8 +229,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
 
             {isSettingPinStep && (
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-white">
+              <div className="p-3 rounded-2xl bg-white/5 border border-lilac/30 space-y-2">
+                <label className="block text-xs font-bold text-lilac">
                   PIN-i i ri, 4 shifra
                 </label>
                 <div className="flex gap-2">
@@ -224,7 +246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <button
                     type="button"
                     onClick={handleConfirmPinCode}
-                    className="px-4 py-2 rounded-xl bg-rose-strong text-white font-bold text-xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-lilac-strong text-white font-bold text-xs cursor-pointer"
                   >
                     Konfirmo
                   </button>
@@ -232,22 +254,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             )}
           </div>
-
-          {onReopenOnboarding && (
-            <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-              <p className="text-sm text-white">Kaloni përsëri hapat e fillimit</p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onReopenOnboarding();
-                }}
-                className="shrink-0 px-4 rounded-xl border border-white/20 hover:bg-white/5 text-white font-semibold text-sm cursor-pointer"
-              >
-                Hap konfigurimin
-              </button>
-            </div>
-          )}
 
           <PrivacyControls onDeleted={onPrivacyDeleted} onDeletionError={onPrivacyDeletionError}/>
           {/* Action buttons */}
@@ -262,7 +268,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="flex-1 py-3 rounded-xl bg-rose-strong hover:bg-rose-strong/90 text-white font-bold text-xs transition cursor-pointer"
+              className="flex-1 py-3 rounded-xl bg-rose-strong hover:bg-rose-strong/90 text-white font-bold text-xs shadow-lg transition cursor-pointer"
             >
               Ruaj cilësimet
             </button>

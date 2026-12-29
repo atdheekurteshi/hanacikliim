@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { Edit3, Plus, Trash2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Edit3, Plus, Trash2 } from 'lucide-react';
 import { CyclePeriod } from '../types';
 import { getTodayISO, parseISODate, formatISODate, formatToAlbanianDate } from '../utils/cycle';
 
@@ -101,8 +101,9 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
   };
 
   return (
-    <section className="w-full surface rounded-2xl p-5">
-      <h3 className="font-bold text-lg text-white mb-3">
+    <section className="w-full surface rounded-3xl p-5 shadow-lg my-3 border-rose-500/20">
+      <h3 className="font-bold text-base text-white mb-3 flex items-center gap-2">
+        <CalendarIcon aria-hidden="true" className="w-5 h-5 text-rose-soft" />
         {editingCycle !== null ? 'Ndrysho ciklin' : 'Menstruacionet'}
       </h3>
 
@@ -111,7 +112,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
         <button
           type="button"
           onClick={handleCloseToday}
-          className="w-full mb-5 py-3 px-4 rounded-xl bg-rose-strong text-white font-bold text-base transition cursor-pointer"
+          className="w-full mb-5 py-3 px-4 rounded-2xl bg-rose-strong text-white font-bold text-base shadow-md transition cursor-pointer"
         >
           Mbaruan sot
         </button>
@@ -122,7 +123,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
             type="button"
             onClick={onStartToday}
             aria-describedby="period-start-scope"
-            className="w-full py-3 px-4 rounded-xl bg-rose-strong text-white font-bold text-base flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full py-3 px-4 rounded-2xl bg-rose-strong text-white font-bold text-base shadow-md flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <Plus aria-hidden="true" className="w-5 h-5" />
             <span>Filluan sot</span>
@@ -213,7 +214,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
 
           <button
             type="submit"
-            className="flex-1 rounded-xl border border-white/20 hover:bg-white/5 text-white font-bold text-sm transition cursor-pointer"
+            className="flex-1 rounded-xl bg-rose-strong hover:bg-rose-strong/90 shadow-md text-white font-bold text-sm transition cursor-pointer"
           >
             {editingCycle !== null ? 'Ruaj ndryshimet' : 'Ruaj ciklin'}
           </button>
@@ -228,7 +229,7 @@ export const CycleLoggingComponent: React.FC<CycleLoggingComponentProps> = ({
             {cyclePeriods.map(c => (
               <div
                 key={c.id}
-                className="flex items-center justify-between py-1 border-b border-white/10 last:border-0 text-sm"
+                className="flex items-center justify-between p-2.5 rounded-xl bg-white/5 border border-white/5 text-xs"
               >
                 <div>
                   <span className="font-bold text-white">

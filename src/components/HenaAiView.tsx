@@ -1,7 +1,8 @@
 import {createPrivateAiRequester} from '../utils/aiPrivacy';
 import {fetchWithAiSession} from '../utils/aiSession';
 import React, { useState, useEffect, useRef } from 'react';
-import { Loader2, Send } from 'lucide-react';
+import { Bot, FileSearch, Lightbulb, Loader2, Send, User, Utensils } from 'lucide-react';
+import { Emoji, PICTURES } from './Emoji';
 import {
   AppSettings,
   ChatMessage,
@@ -14,11 +15,11 @@ import { getCycleState } from '../utils/cycle';
 
 type AiTab = 'CHAT' | 'INSIGHTS' | 'RECIPES' | 'ANALYSIS';
 
-const TABS: { id: AiTab; label: string }[] = [
-  { id: 'CHAT', label: 'Biseda' },
-  { id: 'INSIGHTS', label: 'Për sot' },
-  { id: 'RECIPES', label: 'Ushqimi dhe lëvizja' },
-  { id: 'ANALYSIS', label: 'Ditari im' }
+const TABS: { id: AiTab; label: string; Icon: typeof Bot }[] = [
+  { id: 'CHAT', label: 'Biseda', Icon: Bot },
+  { id: 'INSIGHTS', label: 'Për sot', Icon: Lightbulb },
+  { id: 'RECIPES', label: 'Ushqimi dhe lëvizja', Icon: Utensils },
+  { id: 'ANALYSIS', label: 'Ditari im', Icon: FileSearch }
 ];
 
 const SUGGESTIONS = [
@@ -201,10 +202,20 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
 
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-5 pb-28">
-      <h1 className="font-bold text-2xl text-white">Hëna AI</h1>
-      <p className="mt-1 text-sm text-muted">Përgjigjet vijnë nga një program dhe mund të jenë të gabuara. Nuk janë diagnozë.</p>
+      <header className="surface rounded-3xl p-5 border-lilac/30 shadow-xl relative overflow-hidden flex items-center gap-3">
+        <div aria-hidden="true" className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-lilac/20 blur-2xl pointer-events-none" />
+        <div className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-tr from-rose-brand via-lilac to-gold p-[2px] shadow-lg">
+          <div className="w-full h-full bg-ink rounded-2xl flex items-center justify-center text-xl">
+            <Emoji symbol={PICTURES.sparkles} />
+          </div>
+        </div>
+        <div className="relative">
+          <h1 className="font-bold text-xl text-white">Hëna AI</h1>
+          <p className="mt-1 text-xs text-muted">Përgjigjet vijnë nga një program dhe mund të jenë të gabuara. Nuk janë diagnozë.</p>
+        </div>
+      </header>
 
-      <section aria-label="Pëlqimi" className="my-4 p-4 rounded-2xl surface text-sm text-white">
+      <section aria-label="Pëlqimi" className="my-4 p-4 rounded-3xl surface text-sm text-white">
         <label className="flex min-h-11 items-center gap-3 font-semibold cursor-pointer">
           <input type="checkbox" className="w-6 h-6 shrink-0 accent-rose-brand" checked={consent} onChange={e=>changeConsent(e.target.checked)}/>
           Lejoj dërgimin e të dhënave për pyetjet e mia
@@ -224,31 +235,46 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
             key={tab.id}
             onClick={() => { setActiveTab(tab.id); setAiError(''); }}
             aria-pressed={activeTab === tab.id}
-            className={`px-4 rounded-full text-sm font-semibold whitespace-nowrap border transition cursor-pointer ${
-              activeTab === tab.id ? 'bg-paper text-ink border-paper' : 'border-white/15 text-muted hover:text-white'
+            className={`px-3 rounded-xl text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
+              activeTab === tab.id ? 'bg-lilac-strong text-white shadow-md' : 'bg-white/5 text-muted hover:text-white hover:bg-white/10'
             }`}
           >
+            <tab.Icon aria-hidden="true" className="w-4 h-4" />
             {tab.label}
           </button>
         ))}
       </div>
 
       {activeTab === 'CHAT' && (
-        <div className="flex flex-col h-[440px] surface rounded-2xl overflow-hidden">
+        <div className="flex flex-col h-[480px] surface rounded-3xl shadow-2xl overflow-hidden">
           <div ref={messagesRef} className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map(msg => (
-              <div key={msg.id} className={msg.role === 'user' ? 'ml-auto w-fit max-w-[85%] rounded-xl bg-white/10 px-3 py-2' : 'max-w-[92%]'}>
-                <p className="whitespace-pre-wrap break-words text-sm text-paper">{msg.text}</p>
+              <div key={msg.id} className={`flex gap-2.5 w-fit max-w-[92%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-white shadow-md ${
+                    msg.role === 'user' ? 'bg-rose-strong' : 'bg-gradient-to-tr from-lilac-strong to-rose-strong'
+                  }`}
+                >
+                  {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                </span>
+                <p
+                  className={`min-w-0 rounded-2xl border px-3.5 py-2.5 whitespace-pre-wrap break-words text-sm text-paper shadow-md ${
+                    msg.role === 'user' ? 'bg-rose-brand/20 border-rose-brand/40 rounded-tr-none' : 'bg-panel border-white/15 rounded-tl-none'
+                  }`}
+                >
+                  {msg.text}
+                </p>
               </div>
             ))}
 
             {messages.length === 1 && !chatLoading && (
-              <div className="flex flex-col items-start gap-2">
+              <div className="ml-10 flex flex-col items-start gap-2">
                 {SUGGESTIONS.map(question => (
                   <button
                     key={question}
                     onClick={() => handleSendMessage(question)}
-                    className="px-3 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-left text-sm text-paper transition cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-lilac/20 hover:border-lilac/40 text-left text-sm text-paper transition cursor-pointer"
                   >
                     {question}
                   </button>
@@ -265,7 +291,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
 
           {error && <div className="px-4 pb-2">{error}</div>}
 
-          <div className="p-3 border-t border-white/10 flex items-center gap-2">
+          <div className="p-3 bg-black/40 border-t border-white/10 flex items-center gap-2">
             <input
               type="text"
               aria-label="Pyetja"
@@ -275,13 +301,13 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
               onChange={e => setInputText(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSendMessage()}
               placeholder="Shkruani pyetjen"
-              className="min-w-0 flex-1 bg-white/5 border border-white/15 rounded-xl px-3 text-sm text-white placeholder-muted"
+              className="min-w-0 flex-1 bg-white/5 border border-white/15 rounded-2xl px-4 text-sm text-white placeholder-muted"
             />
             <button
               onClick={() => handleSendMessage()}
               aria-label="Dërgo"
               disabled={chatLoading || !inputText.trim()}
-              className="w-11 h-11 rounded-xl bg-rose-strong disabled:bg-white/10 disabled:text-muted text-white flex items-center justify-center transition shrink-0 cursor-pointer"
+              className="w-11 h-11 rounded-2xl bg-lilac-strong disabled:bg-white/10 disabled:text-muted text-white flex items-center justify-center transition shrink-0 cursor-pointer"
             >
               <Send aria-hidden="true" className="w-5 h-5" />
             </button>
@@ -290,7 +316,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
       )}
 
       {page && (
-        <section className="space-y-4">
+        <section className="surface rounded-3xl p-5 space-y-4">
           <div>
             <h2 className="font-bold text-lg text-white">{page.title}</h2>
             <p className="text-sm text-muted">{page.about}</p>
@@ -299,7 +325,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
           <button
             onClick={page.run}
             disabled={page.loading}
-            className="px-5 rounded-xl bg-rose-strong text-white font-bold text-sm disabled:opacity-60 flex items-center gap-2 transition cursor-pointer"
+            className="px-5 rounded-xl bg-lilac-strong text-white font-bold text-sm shadow-md disabled:opacity-60 flex items-center gap-2 transition cursor-pointer"
           >
             {page.loading && <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />}
             {page.loading ? 'Duke pritur…' : page.done ? 'Merr një tjetër' : page.button}
@@ -308,19 +334,19 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
       )}
 
       {activeTab === 'INSIGHTS' && insight && !insightLoading && (
-        <article className="mt-6 space-y-3 text-sm">
+        <article className="mt-4 surface rounded-3xl p-5 border-lilac/40 shadow-xl space-y-3 text-sm">
           <h3 className="font-bold text-lg text-white">{insight.title}</h3>
           <p>{insight.dailyTip}</p>
-          <p className="text-muted">{insight.hormoneStatus}</p>
+          <p className="p-3 rounded-2xl bg-white/5 text-muted">{insight.hormoneStatus}</p>
         </article>
       )}
 
       {activeTab === 'RECIPES' && recommendations && !recLoading && (
-        <div className="mt-6 divide-y divide-white/10 text-sm">
+        <div className="mt-4 space-y-4 text-sm">
           {recommendations.recipes.map((rec, idx) => (
-            <article key={idx} className="py-4 space-y-2">
+            <article key={idx} className="surface rounded-3xl p-5 space-y-2">
               <h3 className="font-bold text-lg text-white">{rec.name}</h3>
-              <p className="text-muted">{rec.prepTime}. {rec.benefits}</p>
+              <p className="text-gold">{rec.prepTime}. {rec.benefits}</p>
               <ul className="list-disc pl-5">
                 {rec.ingredients.map((ing, i) => <li key={i}>{ing}</li>)}
               </ul>
@@ -328,9 +354,9 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
             </article>
           ))}
           {recommendations.exercises.map((ex, idx) => (
-            <article key={idx} className="py-4 space-y-2">
+            <article key={idx} className="surface rounded-3xl p-5 space-y-2">
               <h3 className="font-bold text-lg text-white">{ex.title}</h3>
-              <p className="text-muted">{ex.duration}, intensiteti: {ex.intensity}</p>
+              <p className="text-lilac">{ex.duration}, intensiteti: {ex.intensity}</p>
               <p>{ex.description}</p>
             </article>
           ))}
@@ -338,7 +364,7 @@ const HenaAiSession: React.FC<HenaAiViewProps> = ({
       )}
 
       {activeTab === 'ANALYSIS' && analysis && !analysisLoading && (
-        <article className="mt-6 space-y-4 text-sm">
+        <article className="mt-4 surface rounded-3xl p-5 shadow-xl space-y-4 text-sm">
           {analysis.medicalAlert && (
             <p className="p-3 rounded-xl bg-amber-950 text-amber-100">{analysis.medicalAlert}</p>
           )}

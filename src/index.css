@@ -9,21 +9,21 @@
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1.2;
 
-  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* Neutrals */
-  --color-ink: #121118;
-  --color-panel: #1C1A24;
-  --color-paper: #F4F2F7;
-  --color-muted: #B5B0C2;
+  --color-ink: #0D0A1A;
+  --color-panel: #18122B;
+  --color-paper: #F3F0FF;
+  --color-muted: #AFA7CD;
 
   /* Each colour has one meaning: rose is the period and the main action, gold the
      fertile days, lilac the symptoms and notes, water the water tracker. */
   --color-rose-brand: #FF3366;
   --color-rose-soft: #FF7096;
-  --color-lilac: #B9A4FF;
-  --color-gold: #F2B84B;
-  --color-water: #6FC3E8;
+  --color-lilac: #A88BFF;
+  --color-gold: #FFB800;
+  --color-water: #00D2FF;
 
   /* The brand pink and lilac are too light behind white text. These reach 4.5:1. */
   --color-rose-strong: #D81B52;
@@ -46,7 +46,8 @@
   }
 
   h1, h2, h3, h4 {
-    letter-spacing: -0.01em;
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -73,8 +74,13 @@
 
 @layer components {
   .surface {
-    background: var(--color-panel);
-    border: 1px solid rgb(255 255 255 / 0.1);
+    background: rgba(24, 18, 43, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(236, 231, 246, 0.12);
+  }
+
+  .luminous-glow-rose {
+    box-shadow: 0 0 30px rgba(255, 51, 102, 0.35);
   }
 }
 

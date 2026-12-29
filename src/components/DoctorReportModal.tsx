@@ -81,7 +81,7 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
       ref={dialogRef}
       aria-labelledby="doctor-report-title"
       onCancel={event => { event.preventDefault(); closeReport(); }}
-      className="hena-doctor-report m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-2xl border border-white/20 bg-panel p-6 text-white backdrop:bg-black/80"
+      className="hena-doctor-report m-auto max-h-[92vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-3xl border border-white/20 bg-panel p-6 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-md"
     >
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">
@@ -94,8 +94,8 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
         </button>
       </div>
 
-      <fieldset disabled={copyStatus === 'pending'} className="mb-4 space-y-2 rounded-2xl border border-white/10 p-4">
-        <legend className="px-1 text-xs font-bold text-white">Të dhënat në raport</legend>
+      <fieldset disabled={copyStatus === 'pending'} className="mb-4 space-y-2 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <legend className="px-1 text-xs font-bold text-lilac">Të dhënat në raport</legend>
         <p className="text-xs text-muted">Raporti përfshin emrin e profilit dhe të dhënat nga të gjitha ditët e regjistruara.</p>
         <div className="grid gap-1 text-xs sm:grid-cols-2">
           {(Object.keys(fieldLabels) as Array<keyof DoctorReportFields>).map(field => (
@@ -124,7 +124,7 @@ export function DoctorReportModal({settings, periodDays, onClose, opener}: Docto
           Kopjo tekstin
         </button>
         <button type="button" onClick={() => { if (dialogRef.current?.open) window.print(); }}
-          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-strong p-2 text-xs font-bold text-white">
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-lilac p-2 text-xs font-bold text-slate-950">
           <Printer aria-hidden="true" className="h-3.5 w-3.5" />
           Printo / Ruaj PDF
         </button>

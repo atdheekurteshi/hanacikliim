@@ -214,7 +214,7 @@ export function App() {
     <div className={`min-h-screen bg-ink text-paper relative ${doctorReportOpener ? 'hena-with-doctor-report' : ''}`}>
       {/* Toast notification overlay */}
       {toastMessage && (
-        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-4 py-3 rounded-xl bg-paper text-ink font-semibold text-sm">
+        <div role="status" className="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-2rem)] px-5 py-3 rounded-2xl surface border-rose-brand/40 text-white font-semibold text-sm shadow-2xl">
           {toastMessage}
         </div>
       )}

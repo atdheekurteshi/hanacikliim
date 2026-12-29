@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { PeriodDay } from '../types';
 import { formatToAlbanianDate } from '../utils/cycle';
+import { Emoji, MOOD_PICTURES, PICTURES } from './Emoji';
 import { currentLabel, symptomLabels } from '../utils/labels';
 
 interface SymptomLogModalProps {
@@ -119,7 +120,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
       ref={dialogRef}
       aria-labelledby="daily-entry-title"
       onCancel={event => { event.preventDefault(); requestClose(); }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-white/20 bg-panel p-6 text-white max-h-[92vh] overflow-y-auto no-scrollbar backdrop:bg-black/80"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-white/20 bg-panel p-6 text-white shadow-2xl max-h-[92vh] overflow-y-auto no-scrollbar backdrop:bg-black/80 backdrop:backdrop-blur-md"
     >
       <fieldset disabled={saving} className="contents">
         <div>
@@ -147,7 +148,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               onClick={() => setActiveTab('BASIC')}
               className={`flex-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === 'BASIC'
-                  ? 'bg-paper text-ink'
+                  ? 'bg-rose-strong text-white shadow-md'
                   : 'text-muted hover:text-white'
               }`}
             >
@@ -157,7 +158,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               onClick={() => setActiveTab('BIOMARKERS')}
               className={`flex-1 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                 activeTab === 'BIOMARKERS'
-                  ? 'bg-paper text-ink'
+                  ? 'bg-lilac-strong text-white shadow-md'
                   : 'text-muted hover:text-white'
               }`}
             >
@@ -166,9 +167,9 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
           </div>
 
           {activeTab === 'BASIC' ? (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Flow Intensity Slider / Selector */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Rrjedhja
                 </label>
@@ -185,18 +186,18 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setFlow(item.val)} aria-pressed={flow === item.val}
                       className={`flex-auto py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         flow === item.val
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-rose-strong text-white border-transparent shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
-                      {item.label}
+                      {item.label} <Emoji symbol={PICTURES.flow.repeat(item.val)} />
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Pain Selector */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Dhimbja
                 </label>
@@ -213,18 +214,18 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setPain(item.val)} aria-pressed={pain === item.val}
                       className={`flex-auto py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         pain === item.val
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-lilac-strong text-white border-transparent shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
-                      {item.label}
+                      {item.label} <Emoji symbol={PICTURES.pain.repeat(item.val)} />
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Mood Grid */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Humori
                 </label>
@@ -236,18 +237,18 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setMood(m === mood ? '' : m)} aria-pressed={mood === m}
                       className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         mood === m
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-gold text-black border-transparent font-bold shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
-                      {m}
+                      <Emoji symbol={MOOD_PICTURES[m]} /> {m}
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Physical Symptoms */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Simptomat fizike
                 </label>
@@ -261,8 +262,8 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                         onClick={() => toggleSymptom(sym)} aria-pressed={isSel}
                         className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                           isSel
-                            ? 'bg-paper text-ink border-paper'
-                            : 'border-white/20 text-paper hover:bg-white/5'
+                            ? 'bg-rose-brand/20 border-rose-brand text-rose-soft font-bold'
+                            : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                         }`}
                       >
                         {sym}
@@ -288,9 +289,9 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
             </div>
           ) : (
             /* BIOMARKERS TAB */
-            <div className="space-y-6">
+            <div className="space-y-4">
               {/* Basal Body Temperature */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
                   <label htmlFor="daily-temperature" className="text-xs font-bold text-white flex items-center gap-1.5">
                     Temperatura bazale (°C)
@@ -309,7 +310,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               </div>
 
               {/* Cervical Mucus Texture */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Mukusi i qafës së mitrës
                 </label>
@@ -321,8 +322,8 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setCervicalMucus(cm === cervicalMucus ? '' : cm)} aria-pressed={cervicalMucus === cm}
                       className={`py-1.5 px-3 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         cervicalMucus === cm
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-water text-black border-transparent font-bold shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
                       {cm}
@@ -332,7 +333,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               </div>
 
               {/* Sexual Activity */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Aktiviteti seksual
                 </label>
@@ -348,8 +349,8 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setSexualActivity(item.id)} aria-pressed={sexualActivity === item.id}
                       className={`flex-auto py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         sexualActivity === item.id
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-rose-strong text-white border-transparent shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
                       {item.label}
@@ -359,7 +360,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
               </div>
 
               {/* Ovulation Test Kit Result */}
-              <div className="space-y-2">
+              <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
                 <label className="block text-sm font-bold text-white">
                   Testi i ovulimit (LH)
                 </label>
@@ -375,8 +376,8 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
                       onClick={() => setOvulationTest(item.id)} aria-pressed={ovulationTest === item.id}
                       className={`flex-auto py-2 px-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                         ovulationTest === item.id
-                          ? 'bg-paper text-ink border-paper'
-                          : 'border-white/20 text-paper hover:bg-white/5'
+                          ? 'bg-gold text-black border-transparent shadow-md'
+                          : 'bg-white/5 border-white/10 text-muted hover:bg-white/10'
                       }`}
                     >
                       {item.label}
@@ -402,7 +403,7 @@ export const SymptomLogModal: React.FC<SymptomLogModalProps> = ({
           <button
             type="button"
             disabled={saving} onClick={handleSave}
-            className="flex-1 py-3 rounded-2xl bg-rose-strong text-white font-bold text-sm transition cursor-pointer"
+            className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-rose-strong to-lilac-strong text-white font-bold text-sm shadow-lg transition cursor-pointer"
           >
             {saving ? 'Duke ruajtur…' : 'Ruaj ditën'}
           </button>

@@ -200,16 +200,16 @@ export function getCycleState(selectedDateStr: string, settings: AppSettings): C
   } else if (cycleDay > pLen && cycleDay < fertileStart) {
     phaseName = 'Faza folikulare';
     phaseDescription = 'Estrogjeni rritet pas menstruacioneve. Mund të keni më shumë energji se në ditët e para.';
-    colorHex = '#B9A4FF'; // Lilac
+    colorHex = '#A88BFF'; // Lilac
   } else if (cycleDay >= fertileStart && cycleDay <= fertileEnd) {
     phaseName = 'Faza ovuluese';
     phaseDescription = 'Sipas datave tuaja, këto janë ditët më pjellore të ciklit. Është vetëm një vlerësim dhe nuk duhet përdorur si kontracepsion.';
-    colorHex = '#F2B84B'; // Gold
+    colorHex = '#FFB800'; // Gold
     isFertile = true;
   } else {
     phaseName = 'Faza luteale';
     phaseDescription = 'Progesteroni rritet pas ovulimit. Mund të shfaqen shenja të PMS, si fryrje ose ndryshime humori.';
-    colorHex = '#8FB0D6'; // Slate blue, distinct from the period colour
+    colorHex = '#FF66B2'; // Pink
   }
 
   const daysToNext = cycleDay <= cLen ? cLen - cycleDay + 1 : cLen;

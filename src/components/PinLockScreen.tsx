@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Delete, RotateCcw } from 'lucide-react';
 import { loadPinAttempts, recordWrongPin, savePinAttempts, verifyPin } from '../utils/pin';
 import { PrivacyControls } from './PrivacyControls';
+import { Emoji, PICTURES } from './Emoji';
 
 interface PinLockScreenProps {
   savedPin: string;
@@ -80,6 +81,10 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-ink overflow-y-auto p-6 text-white">
       <div className="min-h-full mx-auto justify-center flex flex-col items-center max-w-sm w-full">
+        <div className="w-16 h-16 rounded-3xl bg-rose-brand/20 border border-rose-brand/40 flex items-center justify-center text-3xl mb-4 luminous-glow-rose">
+          <Emoji symbol={PICTURES.moon} />
+        </div>
+
         <h1 className="font-bold text-2xl mb-1 text-white">Kodi PIN</h1>
         <p className="text-xs text-muted text-center mb-8">
           Shkruani 4 shifrat për të hapur Hënën.
@@ -94,7 +99,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
                 key={idx}
                 className={`w-4 h-4 rounded-full transition-all duration-200 ${
                   isFilled
-                    ? 'bg-rose-brand'
+                    ? 'bg-rose-brand scale-125 shadow-lg luminous-glow-rose'
                     : 'bg-white/10 border border-white/20'
                 }`}
               />

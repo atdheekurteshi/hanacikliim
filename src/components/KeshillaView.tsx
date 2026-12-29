@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { Dumbbell, HeartPulse, Search, Sparkles, Utensils, X } from 'lucide-react';
+import { Emoji, PHASE_PICTURES, PICTURES } from './Emoji';
 import { AppSettings } from '../types';
 import { CyclePhase, getCycleState, getPhaseDays, getTodayISO } from '../utils/cycle';
 
@@ -10,6 +11,12 @@ interface PhaseAdvice {
   overview: string;
   sections: { title: string; items: string[] }[];
 }
+
+const SECTION_ICONS: Record<string, { Icon: typeof Utensils; color: string }> = {
+  Ushqimi: { Icon: Utensils, color: 'text-gold' },
+  Lëvizja: { Icon: Dumbbell, color: 'text-lilac' },
+  Kujdesi: { Icon: HeartPulse, color: 'text-rose-soft' }
+};
 
 const ADVICE: PhaseAdvice[] = [
   {
@@ -26,7 +33,7 @@ const ADVICE: PhaseAdvice[] = [
   {
     key: 'FOLIKULARE',
     name: 'Folikulare',
-    color: '#B9A4FF',
+    color: '#A88BFF',
     overview: 'Estrogjeni rritet dhe vezorja përgatit një vezë. Disa veta kanë më shumë energji në këto ditë.',
     sections: [
       { title: 'Ushqimi', items: ['Vakte të rregullta me perime, drithëra dhe proteina', 'Vazhdoni me ushqime me hekur pas menstruacioneve të shumta'] },
@@ -37,7 +44,7 @@ const ADVICE: PhaseAdvice[] = [
   {
     key: 'OVULUESE',
     name: 'Ovuluese',
-    color: '#F2B84B',
+    color: '#FFB800',
     overview: 'Vezorja lëshon një vezë. Këto janë ditët kur shtatzënia ka më shumë gjasa. Data është vlerësim dhe mund të lëvizë nga muaji në muaj.',
     sections: [
       { title: 'Ushqimi', items: ['Vazhdoni me vakte të rregullta dhe mjaftueshëm ujë'] },
@@ -48,7 +55,7 @@ const ADVICE: PhaseAdvice[] = [
   {
     key: 'LUTEALE',
     name: 'Luteale',
-    color: '#8FB0D6',
+    color: '#FF66B2',
     overview: 'Progesteroni rritet pas ovulimit. Para menstruacioneve mund të shfaqen fryrje, gjoks i ndjeshëm ose ndryshime humori.',
     sections: [
       { title: 'Ushqimi', items: ['Më pak kripë nëse fryheni', 'Më pak kafeinë nëse flini keq ose ndiheni në ankth'] },
@@ -81,7 +88,10 @@ export const KeshillaView: React.FC<{ settings: AppSettings }> = ({ settings }) 
 
   return (
     <div className="w-full max-w-xl mx-auto px-4 pt-5 pb-28">
-      <h1 className="text-2xl font-bold text-white mb-4">Këshilla</h1>
+      <h1 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
+        <Sparkles aria-hidden="true" className="w-5 h-5 text-gold" />
+        Këshilla
+      </h1>
 
       <div className="relative mb-3">
         <Search aria-hidden="true" className="w-5 h-5 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
@@ -91,7 +101,7 @@ export const KeshillaView: React.FC<{ settings: AppSettings }> = ({ settings }) 
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
           placeholder="Kërko, p.sh. dhimbje"
-          className="w-full pl-11 pr-11 rounded-xl bg-white/5 border border-white/15 text-white text-sm placeholder-muted"
+          className="w-full pl-11 pr-11 rounded-2xl bg-white/5 border border-white/15 text-white text-sm placeholder-muted"
         />
         {searchQuery && (
           <button
@@ -111,48 +121,64 @@ export const KeshillaView: React.FC<{ settings: AppSettings }> = ({ settings }) 
               key={option.key}
               onClick={() => setSelected(option.key)}
               aria-pressed={selected === option.key}
-              className={`px-4 rounded-full text-sm font-semibold whitespace-nowrap border transition cursor-pointer ${
-                selected === option.key ? 'bg-paper text-ink border-paper' : 'border-white/15 text-muted hover:text-white'
+              className={`px-4 rounded-xl text-sm font-bold whitespace-nowrap border transition cursor-pointer ${
+                selected === option.key ? 'bg-rose-strong text-white border-transparent shadow-md' : 'surface text-muted hover:text-white'
               }`}
             >
-              {option.label}
+              {option.label} <Emoji symbol={PHASE_PICTURES[option.key]} />
             </button>
           ))}
         </div>
       )}
 
       {shown.length === 0 && (
-        <p className="py-6 text-sm text-muted">Asnjë këshillë nuk përmban “{searchQuery}”. Provoni një fjalë tjetër.</p>
+        <p className="surface rounded-3xl p-8 text-center text-sm text-muted">
+          <span className="block text-3xl mb-2"><Emoji symbol={PICTURES.search} /></span>
+          Asnjë këshillë nuk përmban “{searchQuery}”. Provoni një fjalë tjetër.
+        </p>
       )}
 
-      <div className="divide-y divide-white/10">
+      <div className="space-y-5">
         {shown.map(phase => {
           const days = phaseDays[phase.key];
           return (
-            <article key={phase.key} className="py-5 first:pt-2">
-              <h2 className="font-bold text-xl text-white flex items-center gap-2.5">
-                <span aria-hidden="true" className="w-3 h-3 rounded-full" style={{ backgroundColor: phase.color }} />
-                Faza {phase.name.toLowerCase()}
-              </h2>
-              <p className="text-xs text-muted">
-                {days && `Ditët ${days.first}–${days.last} të ciklit`}
-                {isCurrent(phase.key) && ', jeni këtu sot'}
-              </p>
-              <p className="mt-3 text-sm">{phase.overview}</p>
-              {phase.sections.map(section => (
+            <article key={phase.key} className="surface rounded-3xl p-5 shadow-xl" style={{ borderColor: `${phase.color}40` }}>
+              <div className="flex items-center gap-3">
+                <span
+                  className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center text-xl shadow-md"
+                  style={{ backgroundColor: `${phase.color}25` }}
+                >
+                  <Emoji symbol={PHASE_PICTURES[phase.key]} />
+                </span>
+                <div>
+                  <h2 className="font-bold text-lg text-white">Faza {phase.name.toLowerCase()}</h2>
+                  <p className="text-xs text-muted">
+                    {days && `Ditët ${days.first}–${days.last} të ciklit`}
+                    {isCurrent(phase.key) && ', jeni këtu sot'}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 p-3 rounded-2xl bg-white/5 text-sm">{phase.overview}</p>
+              {phase.sections.map(section => {
+                const { Icon, color } = SECTION_ICONS[section.title];
+                return (
                 <section key={section.title} className="mt-4">
-                  <h3 className="font-bold text-white">{section.title}</h3>
+                  <h3 className="font-bold text-white flex items-center gap-2">
+                    <Icon aria-hidden="true" className={`w-4 h-4 ${color}`} />
+                    {section.title}
+                  </h3>
                   <ul className="mt-1 list-disc pl-5 space-y-1 text-sm marker:text-muted">
                     {section.items.map(item => <li key={item}>{item}</li>)}
                   </ul>
                 </section>
-              ))}
+                );
+              })}
             </article>
           );
         })}
       </div>
 
-      <p className="mt-2 pt-4 border-t border-white/10 text-xs text-muted">
+      <p className="mt-5 px-1 text-xs text-muted">
         Informacion i përgjithshëm, jo këshillë mjekësore. Flisni me mjekun ose gjinekologun për dhimbje të forta, gjakderdhje shumë të madhe ose menstruacione që mungojnë.
       </p>
     </div>
