@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,15 +42,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -193,66 +195,46 @@ fun HenaBottomNavigation(
     currentTab: HenaTab,
     onTabSelected: (HenaTab) -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .shadow(
-                elevation = 20.dp,
-                shape = RoundedCornerShape(28.dp),
-                spotColor = CrimsonRose.copy(alpha = 0.25f),
-                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-            )
-            .border(
-                width = 1.2.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                    )
-                ),
-                shape = RoundedCornerShape(28.dp)
-            ),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-        tonalElevation = 12.dp,
-        shape = RoundedCornerShape(28.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(vertical = 8.dp, horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HenaNavItem(
-                icon = Icons.Filled.Home,
-                label = "Sot",
-                isSelected = currentTab == HenaTab.SOT,
-                onClick = { onTabSelected(HenaTab.SOT) },
-                testTag = "sot_tab"
-            )
-            HenaNavItem(
-                icon = Icons.Filled.DateRange,
-                label = "Kalendari",
-                isSelected = currentTab == HenaTab.KALENDARI,
-                onClick = { onTabSelected(HenaTab.KALENDARI) },
-                testTag = "kalendari_tab"
-            )
-            HenaNavItem(
-                icon = Icons.AutoMirrored.Filled.List,
-                label = "Ditari",
-                isSelected = currentTab == HenaTab.DITARI,
-                onClick = { onTabSelected(HenaTab.DITARI) },
-                testTag = "ditari_tab"
-            )
-            HenaNavItem(
-                icon = Icons.Filled.Info,
-                label = "Këshilla",
-                isSelected = currentTab == HenaTab.KESHILLA,
-                onClick = { onTabSelected(HenaTab.KESHILLA) },
-                testTag = "keshilla_tab"
-            )
+    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HenaNavItem(
+                    icon = Icons.Filled.Home,
+                    label = "Sot",
+                    isSelected = currentTab == HenaTab.SOT,
+                    onClick = { onTabSelected(HenaTab.SOT) },
+                    testTag = "sot_tab"
+                )
+                HenaNavItem(
+                    icon = Icons.Filled.DateRange,
+                    label = "Kalendari",
+                    isSelected = currentTab == HenaTab.KALENDARI,
+                    onClick = { onTabSelected(HenaTab.KALENDARI) },
+                    testTag = "kalendari_tab"
+                )
+                HenaNavItem(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    label = "Ditari",
+                    isSelected = currentTab == HenaTab.DITARI,
+                    onClick = { onTabSelected(HenaTab.DITARI) },
+                    testTag = "ditari_tab"
+                )
+                HenaNavItem(
+                    icon = Icons.Filled.Info,
+                    label = "Këshilla",
+                    isSelected = currentTab == HenaTab.KESHILLA,
+                    onClick = { onTabSelected(HenaTab.KESHILLA) },
+                    testTag = "keshilla_tab"
+                )
+            }
         }
     }
 }
@@ -266,45 +248,32 @@ fun RowScope.HenaNavItem(
     testTag: String
 ) {
     val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val backgroundColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    } else {
-        Color.Transparent
-    }
-
-    Box(
+    Column(
         modifier = Modifier
             .weight(1f)
             .testTag(testTag)
-            .clip(RoundedCornerShape(20.dp))
-            .background(backgroundColor)
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        contentAlignment = Alignment.Center
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                fontSize = 12.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = contentColor
+        )
     }
 }
 
@@ -324,6 +293,7 @@ fun SotDashboard(
     val today = LocalDate.now()
 
     val cycleState = viewModel.getCycleState(selectedDashboardDate, lastPeriodStartStr, cycleLengthVal, periodLengthVal)
+    val hasCycle = cycleState.cycleDay > 0
     val phaseColor = Color(android.graphics.Color.parseColor(cycleState.colorHex))
     val dateFormatted = viewModel.formatToAlbanianDate(selectedDashboardDate)
 
@@ -331,11 +301,9 @@ fun SotDashboard(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
     ) {
-        // Custom 2026 Header with User Glow Avatar & Quick Status Pill
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -343,69 +311,37 @@ fun SotDashboard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(phaseColor, phaseColor.copy(alpha = 0.4f))
-                            )
-                        )
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentAlignment = Alignment.Center
-                ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (username.isNotBlank()) {
                     Text(
-                        text = "🌙",
-                        fontSize = 22.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column {
-                    Text(
-                        text = "Përshëndetje, $username! ✨",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = if (selectedDashboardDate == today) "Sot • $dateFormatted" else dateFormatted,
+                        text = "Përshëndetje, $username",
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Text(
+                    text = if (selectedDashboardDate == today) "Sot" else dateFormatted,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = if (selectedDashboardDate == today) dateFormatted else "Dita e zgjedhur",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            IconButton(
-                onClick = onOpenSettings,
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier
-                    .size(48.dp)
-                    .shadow(4.dp, CircleShape, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
-                    .border(
-                        1.2.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                        CircleShape
-                    )
-            ) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
                     contentDescription = "Cilësimet",
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
 
-        // Horizontal Calendar Strip
         val datesList = remember {
             (-4..6).map { today.plusDays(it.toLong()) }
         }
@@ -413,16 +349,14 @@ fun SotDashboard(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 2.dp)
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items(datesList) { date ->
                 val isSelected = date == selectedDashboardDate
                 val isCurrentToday = date == today
                 val stateForDate = viewModel.getCycleState(date, lastPeriodStartStr, cycleLengthVal, periodLengthVal)
-                val stateColor = Color(android.graphics.Color.parseColor(stateForDate.colorHex))
-                
+
                 val dayOfWeekStr = when (date.dayOfWeek.value) {
                     1 -> "Hën"
                     2 -> "Mar"
@@ -434,46 +368,39 @@ fun SotDashboard(
                     else -> ""
                 }
 
-                val selectedTextColor = if (stateColor.luminance() > 0.18f) Color.Black else Color.White
-
-                Card(
+                Column(
                     modifier = Modifier
-                        .width(55.dp)
-                        .clickable { selectedDashboardDate = date },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) stateColor else if (isCurrentToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(
-                        width = if (isSelected) 0.dp else if (isCurrentToday) 1.5.dp else 1.dp,
-                        color = if (isCurrentToday) stateColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                    )
+                        .width(52.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            when {
+                                isSelected -> MaterialTheme.colorScheme.onSurface
+                                isCurrentToday -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                else -> Color.Transparent
+                            }
+                        )
+                        .selectable(selected = isSelected) { selectedDashboardDate = date }
+                        .padding(vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = dayOfWeekStr,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (isSelected) selectedTextColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = date.dayOfMonth.toString(),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) selectedTextColor else MaterialTheme.colorScheme.onSurface
-                        )
+                    Text(
+                        text = dayOfWeekStr,
+                        fontSize = 14.sp,
+                        color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (stateForDate.cycleDay > 0) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        // Small colored phase dot
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) selectedTextColor else stateColor)
+                                .size(8.dp)
+                                .background(Color(android.graphics.Color.parseColor(stateForDate.colorHex)), CircleShape)
                         )
                     }
                 }
@@ -483,10 +410,10 @@ fun SotDashboard(
         if (selectedDashboardDate != today) {
             TextButton(
                 onClick = { selectedDashboardDate = today },
-                modifier = Modifier.padding(bottom = 8.dp)
+                contentPadding = PaddingValues(0.dp)
             ) {
                 Text(
-                    text = "Kthehu te e sotmja 🔄",
+                    text = "Kthehu te e sotmja",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -494,161 +421,63 @@ fun SotDashboard(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Central Circle Card (The 2026 Luminous Moon Ring)
-        Box(
-            modifier = Modifier
-                .size(265.dp)
-                .shadow(
-                    elevation = 24.dp,
-                    shape = CircleShape,
-                    spotColor = phaseColor.copy(alpha = 0.5f),
-                    ambientColor = phaseColor.copy(alpha = 0.2f)
-                )
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            phaseColor.copy(alpha = 0.22f),
-                            phaseColor.copy(alpha = 0.05f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .border(
-                    width = 1.5.dp,
-                    brush = Brush.sweepGradient(
-                        colors = listOf(
-                            phaseColor,
-                            phaseColor.copy(alpha = 0.3f),
-                            phaseColor
-                        )
-                    ),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(24.dp)
-            ) {
-                // Interactive Custom Moon Phase Canvas
-                IFMoonPhaseCanvas(
-                    cycleDay = cycleState.cycleDay,
-                    cycleLength = cycleLengthVal,
-                    phaseColor = phaseColor
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
+        // Where the selected day falls in the cycle
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IFMoonPhaseCanvas(
+                cycleDay = cycleState.cycleDay,
+                cycleLength = cycleLengthVal,
+                phaseColor = phaseColor
+            )
+            Spacer(modifier = Modifier.width(20.dp))
+            Column {
                 Text(
-                    text = if (cycleState.cycleDay > 0) "Dita ${cycleState.cycleDay}" else "S'ka të dhëna",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
+                    text = if (hasCycle) "Dita ${cycleState.cycleDay}" else "Ende pa të dhëna",
+                    fontSize = if (hasCycle) 36.sp else 24.sp,
+                    lineHeight = if (hasCycle) 42.sp else 30.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(phaseColor.copy(alpha = 0.18f))
-                        .border(
-                            1.dp,
-                            phaseColor.copy(alpha = 0.35f),
-                            RoundedCornerShape(14.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
+                if (hasCycle) {
+                    // The phase colours are only bright enough for text on the dark background.
+                    val onDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                     Text(
                         text = cycleState.phaseName,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = phaseColor
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (onDark) phaseColor else MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Display current quick details
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                            phaseColor.copy(alpha = 0.15f)
-                        )
-                    ),
-                    shape = RoundedCornerShape(24.dp)
-                ),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-                Text(
-                    text = "Gjendja e Ciklit",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = cycleState.phaseDescription,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    CycleIndicatorItem(
-                        title = "Periodat tjetër",
-                        value = if (cycleState.cycleDay > 0) "Pas ${cycleState.nextPeriodDaysLeft} ditësh" else "S'ka të dhëna",
-                        subtitle = if (cycleState.cycleDay > 0) "Më ${cycleState.nextPeriodDateFormatted.substringAfter(", ")}" else "Plotëso parametrat",
-                        icon = Icons.Filled.DateRange,
-                        accentColor = CrimsonRose
-                    )
-                    CycleIndicatorItem(
-                        title = "Dritarja e Ovulimit",
-                        value = if (cycleState.cycleDay <= 0) "S'ka të dhëna" else if (cycleState.isFertile) "Sot: Pjellore" else "Pas ${cycleState.ovulationDayLeft} ditëve",
-                        subtitle = if (cycleState.cycleDay <= 0) "Plotëso parametrat" else if (cycleState.isFertile) "Dritare e lartë" else "Gjurmo ditët",
-                        icon = Icons.Filled.Info,
-                        accentColor = BlossomGold
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Interactive Hydration tracker (Water Tracker Card)
-        WaterTrackerCard(
-            selectedDate = selectedDashboardDate,
-            viewModel = viewModel,
-            phaseName = cycleState.phaseName
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Daily Cycle Start and End Dates Logging Component (Albanian)
-        CycleLoggingComponent(viewModel = viewModel)
 
         Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = cycleState.phaseDescription,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (cycleState.cycleDay > 0) {
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            CycleIndicatorItem(
+                title = "Menstruacionet e ardhshme",
+                value = inDays(cycleState.nextPeriodDaysLeft),
+                subtitle = cycleState.nextPeriodDateFormatted.substringAfter(", ")
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            CycleIndicatorItem(
+                title = "Ovulimi i parashikuar",
+                value = inDays(cycleState.ovulationDayLeft),
+                subtitle = if (cycleState.isFertile) "Ditë pjellore" else null
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Open the confirmed daily editor; opening/cancelling never writes.
         Button(
@@ -659,52 +488,46 @@ fun SotDashboard(
                 containerColor = CrimsonRoseStrong,
                 contentColor = Color.White
             ),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = RoundedCornerShape(20.dp),
-                    spotColor = CrimsonRose.copy(alpha = 0.5f),
-                    ambientColor = CrimsonRose.copy(alpha = 0.2f)
-                )
-                .testTag("submit_button"),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                .height(52.dp)
+                .testTag("submit_button")
         ) {
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Regjistro të dhënat e sotme",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
         }
-
-        Text(
-            text = "Kontrolloni të dhënat dhe shtypni Ruaj. Hapja ose anulimi nuk ruan ndryshime.",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
         quickLogDate?.let { date ->
             key(date) {
                 LoadSymptomLogDialog(viewModel, date, onDismiss = { quickLogDate = null })
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+
+        CycleLoggingComponent(viewModel = viewModel)
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        WaterTrackerCard(selectedDate = selectedDashboardDate, viewModel = viewModel)
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
+}
+
+private fun inDays(days: Int) = when (days) {
+    0 -> "Sot"
+    1 -> "Pas 1 dite"
+    else -> "Pas $days ditësh"
 }
 
 @Composable
 fun WaterTrackerCard(
     selectedDate: LocalDate,
-    viewModel: HenaViewModel,
-    phaseName: String
+    viewModel: HenaViewModel
 ) {
     val allSettings by viewModel.allSettings.collectAsStateWithLifecycle()
     val dateStr = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -712,158 +535,72 @@ fun WaterTrackerCard(
     val loggedWater = allSettings[waterKey]?.toIntOrNull() ?: 0
     val targetWater = 2000
     val progress = (loggedWater.toFloat() / targetWater).coerceIn(0f, 1f)
+    val hairline = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .border(
-                width = 1.dp,
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        AquaHydrate.copy(alpha = 0.3f),
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                    )
-                ),
-                shape = RoundedCornerShape(24.dp)
-            ),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(AquaHydrate.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("💧", fontSize = 18.sp)
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = "Gjurmuesi i Hidratimit",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AquaHydrate.copy(alpha = 0.12f))
-                        .border(1.dp, AquaHydrate.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "$loggedWater / $targetWater ml",
-                        maxLines = 1,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AquaHydrate
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Pini mjaftueshëm ujë sot për të ndihmuar trupin gjatë ${phaseName.lowercase()}.",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                lineHeight = 20.sp
+                text = "Uji",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Text(
+                text = "$loggedWater / $targetWater ml",
+                maxLines = 1,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Animated Hydration Bar
+        Spacer(modifier = Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(fraction = progress)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(AquaHydrate, Color(0xFF0088FF))
-                            )
-                        )
-                )
+                    .fillMaxHeight()
+                    .fillMaxWidth(fraction = progress)
+                    .background(AquaHydrate)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(250, 500).forEach { ml ->
+                OutlinedButton(
+                    onClick = { viewModel.updateSetting(waterKey, (loggedWater + ml).toString()) },
+                    border = hairline,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Text("+$ml ml", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {
-                        val newVal = loggedWater + 250
-                        viewModel.updateSetting(waterKey, newVal.toString())
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF3B82F6).copy(alpha = 0.1f),
-                        contentColor = Color(0xFF3B82F6)
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+            if (loggedWater > 0) {
+                OutlinedButton(
+                    onClick = { viewModel.updateSetting(waterKey, (loggedWater - 250).coerceAtLeast(0).toString()) },
+                    border = hairline,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Hiq 250 ml" }
                 ) {
-                    Text("+250 ml 🥛", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-
-                Button(
-                    onClick = {
-                        val newVal = loggedWater + 500
-                        viewModel.updateSetting(waterKey, newVal.toString())
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF3B82F6).copy(alpha = 0.1f),
-                        contentColor = Color(0xFF3B82F6)
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = 8.dp)
-                ) {
-                    Text("+500 ml 🥤", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                }
-
-                if (loggedWater > 0) {
-                    IconButton(
-                        onClick = {
-                            val newVal = (loggedWater - 250).coerceAtLeast(0)
-                            viewModel.updateSetting(waterKey, newVal.toString())
-                        },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
-                            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Hiq",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    Text("−", fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics { })
                 }
             }
         }
@@ -898,11 +635,10 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        )
     ) {
         Column(
             modifier = Modifier
@@ -919,12 +655,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     Icon(
                         imageVector = Icons.Filled.DateRange,
                         contentDescription = null,
-                        tint = CrimsonRose,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = if (editingCycleId != null) "Redaktimi i Ciklit ✍️" else "Regjistrimi i Ciklit 🩸",
+                        text = if (editingCycleId != null) "Ndrysho ciklin" else "Menstruacionet",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -940,7 +676,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "Në redaktim",
+                            text = "Po ndryshoni",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -952,12 +688,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = if (editingCycleId != null) {
-                    "Përditësoni datat e fillimit dhe mbarimit të ciklit të përzgjedhur."
+                    "Ndryshoni datën e fillimit ose të mbarimit."
                 } else {
-                    "Regjistroni ditën e parë dhe të fundit të periodave tuaja."
+                    "Shënoni ditën e parë dhe të fundit."
                 },
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -995,15 +731,15 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = CrimsonRose.copy(alpha = 0.1f),
-                                contentColor = CrimsonRose
+                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 10.dp)
                         ) {
                             Text(
-                                text = "Përgatit mbylljen për sot",
+                                text = "Mbaruan sot",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1028,15 +764,15 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = CrimsonRose.copy(alpha = 0.1f),
-                                contentColor = CrimsonRose
+                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(vertical = 10.dp)
                         ) {
                             Text(
-                                text = "Përgatit fillimin për sot",
+                                text = "Filluan sot",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1050,7 +786,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 text = "Data e fillimit (VVVV-MM-DD)",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
             Row(
@@ -1093,13 +829,13 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             Icon(
                                 imageVector = Icons.Filled.DateRange,
                                 contentDescription = "Zgjidh datën",
-                                tint = CrimsonRose
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = CrimsonRose,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     )
                 )
                 Button(
@@ -1148,11 +884,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                         errorMessage = ""
                         successMessage = ""
                     },
-                    colors = CheckboxDefaults.colors(checkedColor = CrimsonRose)
+                    colors = CheckboxDefaults.colors(checkedColor = CrimsonRoseStrong)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Cikli është ende në vazhdim (aktiv)",
+                    text = "Ende nuk kanë mbaruar",
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1166,7 +902,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                         text = "Data e mbarimit (VVVV-MM-DD)",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(
@@ -1213,13 +949,13 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                     Icon(
                                         imageVector = Icons.Filled.DateRange,
                                         contentDescription = "Zgjidh datën",
-                                        tint = CrimsonRose
+                                        tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = CrimsonRose,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                             )
                         )
                         Button(
@@ -1262,14 +998,14 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(CrimsonRose.copy(alpha = 0.08f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "ℹ️ Kohëzgjatja e parashikuar e ciklit: $calculatedDays ditë.",
+                        text = "Zgjatën $calculatedDays ditë.",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = CrimsonRose
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -1288,7 +1024,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = successMessage,
-                    color = Color(0xFF10B981), // Emerald Green
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -1321,12 +1057,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                             .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                     ) {
                         Text(
-                            text = "Anulo ✖",
+                            text = "Anulo",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1395,11 +1131,10 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                         containerColor = CrimsonRoseStrong,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = if (saving && deleteTarget != null) "Duke fshirë…" else if (saving) "Duke ruajtur…" else if (editingCycleId != null) "Përditëso Ciklin 💾" else "Regjistro Ciklin",
+                        text = if (saving && deleteTarget != null) "Duke fshirë…" else if (saving) "Duke ruajtur…" else if (editingCycleId != null) "Ruaj ndryshimet" else "Ruaj ciklin",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1417,7 +1152,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Historiku i Cikleve 📅",
+                text = "Ciklet e regjistruara",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -1432,9 +1167,9 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "S'ka cikle të regjistruara ende në histori.",
+                        text = "Ende nuk keni regjistruar asnjë cikël.",
                         fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -1471,12 +1206,12 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(
-                                    if (isCurrentEditing) CrimsonRose.copy(alpha = 0.08f)
+                                    if (isCurrentEditing) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                                     else MaterialTheme.colorScheme.background.copy(alpha = 0.5f)
                                 )
                                 .border(
                                     width = if (isCurrentEditing) 1.5.dp else 0.dp,
-                                    color = if (isCurrentEditing) CrimsonRose else Color.Transparent,
+                                    color = if (isCurrentEditing) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                                     shape = RoundedCornerShape(12.dp)
                                 )
                                 .clickable(enabled = !saving && deleteTarget == null) {
@@ -1488,7 +1223,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                     endDateInput = cycle.endDateString ?: ""
                                     isOngoing = (cycle.endDateString == null)
                                     errorMessage = ""
-                                    successMessage = "Zgjedhur për redaktim: $formattedStart ➔ $formattedEnd ✍️"
+                                    successMessage = "Po ndryshoni $formattedStart – $formattedEnd."
                                 }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1500,11 +1235,11 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (cycle.endDateString == null) Color(0xFF10B981) else CrimsonRose)
+                                            .background(if (cycle.endDateString == null) MaterialTheme.colorScheme.onSurface else CrimsonRose)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "$formattedStart  ➔  $formattedEnd",
+                                        text = "$formattedStart – $formattedEnd",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -1512,9 +1247,9 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = if (cycle.endDateString == null) "Cikli po vazhdon tani" else "Kohëzgjatja: $durationText",
+                                    text = if (cycle.endDateString == null) "Vazhdon" else durationText,
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -1533,7 +1268,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
                                         endDateInput = cycle.endDateString ?: ""
                                         isOngoing = (cycle.endDateString == null)
                                         errorMessage = ""
-                                        successMessage = "Zgjedhur për redaktim: $formattedStart ➔ $formattedEnd ✍️"
+                                        successMessage = "Po ndryshoni $formattedStart – $formattedEnd."
                                     },
                                     modifier = Modifier.size(48.dp),
                                     colors = IconButtonDefaults.iconButtonColors(
@@ -1597,7 +1332,7 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
             text = {
                 Column {
                     Text("Fillimi: ${target.startDateString}; mbarimi: ${target.endDateString ?: "në vazhdim"}.")
-                    Text("Kjo heq vetëm këtë regjistër cikli. Shënimet ditore dhe parametrat nuk fshihen. Fshirja nuk mund të zhbëhet këtu.")
+                    Text("Kjo heq vetëm këtë regjistër cikli. Shënimet ditore dhe cilësimet nuk fshihen. Fshirja nuk mund të zhbëhet këtu.")
                     if (editingCycleId == target.id) Text("Drafti i këtij cikli hiqet vetëm pasi fshirja të konfirmohet.")
                     if (deleteError.isNotEmpty()) Text(deleteError, color = MaterialTheme.colorScheme.error)
                     if (saving) Text("Duke fshirë…")
@@ -1650,172 +1385,64 @@ fun CycleLoggingComponent(viewModel: HenaViewModel) {
 }
 
 @Composable
-fun CycleIndicatorItem(
-    title: String,
-    value: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accentColor: Color
-) {
+fun CycleIndicatorItem(title: String, value: String, subtitle: String?) {
     Row(
-        modifier = Modifier
-            .width(150.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f))
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accentColor,
-            modifier = Modifier.size(20.dp)
+        Text(
+            text = title,
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).padding(end = 12.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(
-                text = title,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-            )
+        Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = value,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
-                text = subtitle,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (subtitle != null) {
+                Text(text = subtitle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
 
+/** The moon is new at the start of the cycle and full halfway through. Day 0 means no cycle is known. */
 @Composable
 fun IFMoonPhaseCanvas(
     cycleDay: Int,
     cycleLength: Int,
     phaseColor: Color
 ) {
-    val bgCol = MaterialTheme.colorScheme.background
-    val surfVarCol = MaterialTheme.colorScheme.surfaceVariant
-    val outlineCol = MaterialTheme.colorScheme.outline
+    val unlit = MaterialTheme.colorScheme.surfaceVariant
 
-    Canvas(modifier = Modifier.size(130.dp)) {
-        val radius = size.minDimension * 0.35f
-        val center = Offset(size.width / 2f, size.height / 2f)
+    Canvas(modifier = Modifier.size(96.dp)) {
+        val radius = size.minDimension / 2f
+        drawCircle(color = unlit, radius = radius)
+        if (cycleDay <= 0) return@Canvas
 
-        // 1. Draw outer thin orbital ring representing the entire cycle progress
-        val orbitRadius = radius + 22f
-        drawCircle(
-            color = outlineCol.copy(alpha = 0.2f),
-            radius = orbitRadius,
-            center = center,
-            style = Stroke(width = 2.5f)
-        )
-
-        // 2. Draw active cycle progress sweep arc
-        val sweepAngle = if (cycleLength > 0 && cycleDay > 0) {
-            (cycleDay.toFloat() / cycleLength).coerceIn(0f, 1f) * 360f
-        } else 0f
-
-        drawArc(
-            color = phaseColor.copy(alpha = 0.8f),
-            startAngle = -90f,
-            sweepAngle = sweepAngle,
-            useCenter = false,
-            style = Stroke(
-                width = 5f,
-                cap = StrokeCap.Round
-            ),
-            topLeft = Offset(center.x - orbitRadius, center.y - orbitRadius),
-            size = androidx.compose.ui.geometry.Size(orbitRadius * 2, orbitRadius * 2)
-        )
-
-        // 3. Draw soft backglow of the moon sphere
-        drawCircle(
-            color = phaseColor.copy(alpha = 0.15f),
-            radius = radius + 8f,
-            center = center
-        )
-
-        // 4. Draw backing moon sphere (the shadow part)
-        drawCircle(
-            color = surfVarCol,
-            radius = radius,
-            center = center,
-            style = Fill
-        )
-
-        // 5. Calculate illuminated side based on cycle day
-        val halfCycle = cycleLength / 2f
-        val fraction = if (cycleDay <= halfCycle) {
-            cycleDay / halfCycle
-        } else {
-            (cycleLength - cycleDay) / halfCycle
+        val progress = (cycleDay - 1).toFloat() / cycleLength
+        val waxing = progress <= 0.5f
+        // Half the width of the line between light and shadow; negative once more than half is lit.
+        val terminator = kotlin.math.cos(2 * Math.PI * progress).toFloat() * radius
+        val halfWidth = kotlin.math.abs(terminator)
+        val lit = Path().apply {
+            arcTo(Rect(center, radius), -90f, if (waxing) 180f else -180f, true)
+            val curve = Rect(center.x - halfWidth, center.y - radius, center.x + halfWidth, center.y + radius)
+            arcTo(curve, 90f, if (waxing == (terminator > 0)) -180f else 180f, false)
+            close()
         }
-
-        if (cycleDay in (halfCycle - 2).toInt()..(halfCycle + 2).toInt()) {
-            // Full Moon / Ovulation - draw full glowing yellow circle
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(phaseColor, phaseColor.copy(alpha = 0.5f)),
-                    center = center,
-                    radius = radius
-                ),
-                radius = radius,
-                center = center
-            )
-        } else {
-            // Draw lit area
-            drawCircle(
-                color = phaseColor,
-                radius = radius,
-                center = center
-            )
-
-            // Overlap shadow matching current theme background
-            val shadowOffset = if (cycleDay <= halfCycle) {
-                radius * (1.1f - fraction * 1.5f)
-            } else {
-                -radius * (1.1f - fraction * 1.5f)
-            }
-
-            drawCircle(
-                color = bgCol,
-                radius = radius * 0.98f,
-                center = Offset(center.x + shadowOffset, center.y)
-            )
-        }
-
-        // 6. Draw craters
-        val craterPaintColor = Color.White.copy(alpha = 0.08f)
-        drawCircle(
-            color = craterPaintColor,
-            radius = radius * 0.2f,
-            center = Offset(center.x - radius * 0.3f, center.y - radius * 0.2f)
-        )
-        drawCircle(
-            color = craterPaintColor,
-            radius = radius * 0.12f,
-            center = Offset(center.x + radius * 0.4f, center.y + radius * 0.3f)
-        )
-        drawCircle(
-            color = craterPaintColor,
-            radius = radius * 0.08f,
-            center = Offset(center.x - radius * 0.1f, center.y + radius * 0.5f)
-        )
+        drawPath(lit, phaseColor)
     }
 }
 
 
 private enum class DayMark(val label: String) {
-    RECORDED("Perioda e regjistruar"),
-    PREDICTED("Perioda e parashikuar"),
+    RECORDED("Menstruacione të regjistruara"),
+    PREDICTED("Menstruacione të parashikuara"),
     FERTILE("Ditët pjellore të parashikuara")
 }
 
@@ -1840,7 +1467,7 @@ private fun CalendarKey() {
             CalendarKeyRow(mark.label) { Box(Modifier.size(20.dp).dayMark(mark)) }
         }
         CalendarKeyRow("Simptoma të regjistruara") {
-            Box(Modifier.size(6.dp).background(TwilightPurple, CircleShape))
+            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
         }
     }
 }
@@ -1877,8 +1504,8 @@ fun KalendariView(viewModel: HenaViewModel) {
     ) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Kalendari i Ciklit",
-            fontSize = 20.sp,
+            text = "Kalendari",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -1888,7 +1515,7 @@ fun KalendariView(viewModel: HenaViewModel) {
         // Month Selector Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -1935,7 +1562,7 @@ fun KalendariView(viewModel: HenaViewModel) {
                             textAlign = TextAlign.Center,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -2046,7 +1673,7 @@ fun KalendariView(viewModel: HenaViewModel) {
                                                     modifier = Modifier
                                                         .size(4.dp)
                                                         .clip(CircleShape)
-                                                        .background(if (dayMark == DayMark.RECORDED) Color.White else TwilightPurple)
+                                                        .background(if (dayMark == DayMark.RECORDED) Color.White else MaterialTheme.colorScheme.secondary)
                                                 )
                                             }
                                         }
@@ -2072,7 +1699,7 @@ fun KalendariView(viewModel: HenaViewModel) {
 
         Card(
             modifier = Modifier.fillMaxWidth().animateContentSize(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -2093,17 +1720,17 @@ fun KalendariView(viewModel: HenaViewModel) {
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (selectedDate.isEqual(LocalDate.now())) "Dita e zgjedhur: Sot" else "Detajet e ditës",
+                            text = if (selectedDate.isEqual(LocalDate.now())) "Sot" else "Dita e zgjedhur",
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Button(
                         onClick = { showLogDialog = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            contentColor = MaterialTheme.colorScheme.primary
+                            containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
@@ -2132,91 +1759,16 @@ fun KalendariView(viewModel: HenaViewModel) {
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Nuk keni regjistruar simptoma ose fluks për këtë ditë. Klikoni 'Regjistro' më lart.",
+                            text = "Asgjë e regjistruar për këtë ditë.",
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
                 } else {
                     val log = selectedDayLog!!
-
-                    // Flow Intensity Info
-                    if (log.flow > 0) {
-                        val flowName = listOf("Mungon", "Lehtë", "Mesatare", "Shumë")[log.flow]
-                        DetailBadgeRow(
-                            label = "Fluksi menstrual",
-                            value = flowName,
-                            color = CrimsonRose
-                        )
-                    }
-
-                    // Pain levels
-                    if (log.pain > 0) {
-                        val painName = listOf("S'kam", "Lehtë", "Mesatare", "Mjaftueshëm Fortë")[log.pain]
-                        DetailBadgeRow(
-                            label = "Dhimbja",
-                            value = painName,
-                            color = TwilightPurple
-                        )
-                    }
-
-                    // Mood
-                    if (log.mood.isNotEmpty()) {
-                        DetailBadgeRow(
-                            label = "Humori",
-                            value = log.mood,
-                            color = BlossomGold
-                        )
-                    }
-
-                    // Symptoms
-                    if (log.symptoms.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Simptomat e regjistruara:",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        @OptIn(ExperimentalLayoutApi::class)
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start
-                        ) {
-                            log.symptoms.split(",").forEach { s ->
-                                Box(
-                                    modifier = Modifier
-                                        .padding(end = 4.dp, bottom = 4.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(text = s, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                                }
-                            }
-                        }
-                    }
-
-                    // Notes
-                    if (log.notes.trim().isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "Shënime personale:",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = log.notes,
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                        )
-                    }
+                    DayDetails(log)
 
                     Spacer(modifier = Modifier.height(10.dp))
                     // Delete Button
@@ -2239,33 +1791,38 @@ fun KalendariView(viewModel: HenaViewModel) {
 }
 
 @Composable
-fun DetailBadgeRow(label: String, value: String, color: Color) {
+fun DetailBadgeRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 4.dp)
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(112.dp)
         )
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(color.copy(alpha = 0.15f))
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = value,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-        }
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
     }
+}
+
+private val LEVELS = listOf("Asnjë", "Lehtë", "Mesatare", "Shumë")
+
+/** What was recorded on one day, in the same order everywhere. */
+@Composable
+private fun DayDetails(log: PeriodDay) {
+    if (log.flow > 0) DetailBadgeRow("Rrjedhja", LEVELS[log.flow])
+    if (log.pain > 0) DetailBadgeRow("Dhimbja", LEVELS[log.pain])
+    if (log.mood.isNotEmpty()) DetailBadgeRow("Humori", currentLabel(log.mood))
+    if (log.symptoms.isNotEmpty()) DetailBadgeRow("Simptomat", symptomLabels(log.symptoms).joinToString(", "))
+    if (log.notes.isNotBlank()) DetailBadgeRow("Shënime", log.notes)
 }
 
 // --- TAB 3: DITARI (LOGS VIEW) ---
@@ -2286,17 +1843,11 @@ fun DitariView(viewModel: HenaViewModel) {
     ) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Ditari im i Shenjave",
-            fontSize = 20.sp,
+            text = "Ditari",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Text(
-            text = "Histori e të gjitha shënimeve dhe simptomave të regjistruara.",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-        )
-
         Spacer(modifier = Modifier.height(12.dp))
 
         // Switch Tabs Between Checklist and Statistics
@@ -2312,7 +1863,7 @@ fun DitariView(viewModel: HenaViewModel) {
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (activeSubTab == DitariSubTab.LISTA) CrimsonRoseStrong else Color.Transparent)
+                    .background(if (activeSubTab == DitariSubTab.LISTA) MaterialTheme.colorScheme.onSurface else Color.Transparent)
                     .clickable { activeSubTab = DitariSubTab.LISTA }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
@@ -2321,23 +1872,23 @@ fun DitariView(viewModel: HenaViewModel) {
                     text = "Regjistrimet",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = if (activeSubTab == DitariSubTab.LISTA) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = if (activeSubTab == DitariSubTab.LISTA) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (activeSubTab == DitariSubTab.STATISTIKAT) CrimsonRoseStrong else Color.Transparent)
+                    .background(if (activeSubTab == DitariSubTab.STATISTIKAT) MaterialTheme.colorScheme.onSurface else Color.Transparent)
                     .clickable { activeSubTab = DitariSubTab.STATISTIKAT }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Statistikat inteligjente",
+                    text = "Statistikat",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = if (activeSubTab == DitariSubTab.STATISTIKAT) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    color = if (activeSubTab == DitariSubTab.STATISTIKAT) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -2346,38 +1897,7 @@ fun DitariView(viewModel: HenaViewModel) {
 
         if (activeSubTab == DitariSubTab.LISTA) {
             if (allPeriodDays.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 60.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.List,
-                            contentDescription = null,
-                            modifier = Modifier.size(60.dp),
-                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.2f)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "Ditari është bosh",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                        )
-                        Text(
-                            text = "Shkoni te kalendari për të zgjedhur një dritare dhe shtuar shënime apo simptoma.",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 24.dp).padding(top = 4.dp)
-                        )
-                    }
-                }
+                EmptyDiary("Ditari është bosh", "Zgjidhni një ditë te kalendari dhe shtypni Regjistro.")
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -2415,60 +1935,7 @@ fun DitariView(viewModel: HenaViewModel) {
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // Flow & Pain Badges Row
-                                @OptIn(ExperimentalLayoutApi::class)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    if (log.flow > 0) {
-                                        val flowLabel = listOf("S'ka", "Fluks i Lehtë", "Fluks Mesatar", "Fluks i Plotë")[log.flow]
-                                        MiniTag(text = "🩸 $flowLabel", color = CrimsonRose)
-                                    }
-                                    if (log.pain > 0) {
-                                        val painLabel = listOf("S'ka", "Dhimbje e lehtë", "Dhimbje mesatare", "Dhimbje e fortë")[log.pain]
-                                        MiniTag(text = "⚡ $painLabel", color = TwilightPurple)
-                                    }
-                                    if (log.mood.isNotEmpty()) {
-                                        MiniTag(text = log.mood, color = BlossomGold)
-                                    }
-                                }
-
-                                if (log.symptoms.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = "Simptomat: ",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                        )
-                                        Text(
-                                            text = log.symptoms.split(",").joinToString(", "),
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                                        )
-                                    }
-                                }
-
-                                if (log.notes.trim().isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.4f))
-                                            .padding(8.dp)
-                                    ) {
-                                        Text(
-                                            text = log.notes,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                        )
-                                    }
-                                }
+                                DayDetails(log)
                             }
                         }
                     }
@@ -2480,597 +1947,322 @@ fun DitariView(viewModel: HenaViewModel) {
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HenaStatisticsSection(allPeriodDays: List<PeriodDay>, viewModel: HenaViewModel) {
     if (allPeriodDays.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 60.dp),
-            contentAlignment = Alignment.Center
+        EmptyDiary("Ende pa statistika", "Statistikat shfaqen pasi të regjistroni ditët e para.")
+        return
+    }
+
+    val totalDays = allPeriodDays.size
+    val averagePain = String.format("%.1f", allPeriodDays.sumOf { it.pain }.toDouble() / totalDays)
+    val symptomCounts = remember(allPeriodDays) {
+        allPeriodDays.flatMap { symptomLabels(it.symptoms) }.countsByFrequency().take(4)
+    }
+    val moodCounts = remember(allPeriodDays) {
+        allPeriodDays.filter { it.mood.isNotEmpty() }.map { currentLabel(it.mood) }.countsByFrequency()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        CycleIndicatorItem("Ditë të regjistruara", "$totalDays", null)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        CycleIndicatorItem("Ditë me rrjedhje", "${allPeriodDays.count { it.flow > 0 }}", null)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+        CycleIndicatorItem("Dhimbja mesatare", "$averagePain nga 3", null)
+
+        val recentDays = allPeriodDays.take(7)
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Rrjedhja dhe dhimbja",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Info,
-                    contentDescription = null,
-                    modifier = Modifier.size(60.dp),
-                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.2f)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+            listOf("Rrjedhja" to CrimsonRose, "Dhimbja" to MaterialTheme.colorScheme.secondary).forEach { (name, color) ->
+                Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
                 Text(
-                    text = "Asnjë datë e regjistruar",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-                )
-                Text(
-                    text = "Regjistroni simptoma dhe fluks menstrual në ditar për të parë statistikat inteligjente.",
+                    text = name,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp).padding(top = 4.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp, end = 16.dp)
                 )
             }
         }
-    } else {
-        // Compute stats
-        val totalDays = allPeriodDays.size
-        val bleedingDays = allPeriodDays.count { it.flow > 0 }
-        
-        val validPainDays = allPeriodDays.count { it.pain > 0 }
-        val sumPain = allPeriodDays.sumOf { it.pain }
-        val avgPainStr = if (totalDays > 0) String.format("%.1f", sumPain.toDouble() / totalDays) else "0.0"
-
-        // Symptoms distribution
-        val symptomCounts = remember(allPeriodDays) {
-            val counts = mutableMapOf<String, Int>()
-            allPeriodDays.forEach { day ->
-                if (day.symptoms.isNotEmpty()) {
-                    day.symptoms.split(",").forEach { s ->
-                        val cleanSym = s.trim()
-                        if (cleanSym.isNotEmpty()) {
-                            counts[cleanSym] = (counts[cleanSym] ?: 0) + 1
-                        }
-                    }
-                }
-            }
-            counts.entries.sortedByDescending { it.value }.take(4)
-        }
-
-        // Moods distribution
-        val moodCounts = remember(allPeriodDays) {
-            val counts = mutableMapOf<String, Int>()
-            allPeriodDays.forEach { day ->
-                if (day.mood.isNotEmpty()) {
-                    counts[day.mood] = (counts[day.mood] ?: 0) + 1
-                }
-            }
-            counts.entries.sortedByDescending { it.value }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Cards Indicators Row
+        recentDays.forEach { day ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+                    .clearAndSetSemantics {
+                        contentDescription = "${viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString))}. " +
+                            "Rrjedhja: ${LEVELS[day.flow]}. Dhimbja: ${LEVELS[day.pain]}."
+                    },
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Ditë të Shënuara", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("$totalDays d", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = CrimsonRose)
-                    }
-                }
-                Card(
-                    modifier = Modifier.weight(1.2f),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Fluks i Regjistruar", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("$bleedingDays ditë", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = CrimsonRose)
-                    }
-                }
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Dhimbje Mesatare", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f))
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("$avgPainStr/3", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TwilightPurple)
-                    }
+                Text(
+                    text = viewModel.formatToAlbanianDate(LocalDate.parse(day.dateString)).substringAfter(", "),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(112.dp)
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LevelBar(day.flow, CrimsonRose)
+                    LevelBar(day.pain, MaterialTheme.colorScheme.secondary)
                 }
             }
+        }
 
-            // Custom Flow & Pain visualizer (Line Chart Canvas)
-            val lastSevenDays = remember(allPeriodDays) {
-                allPeriodDays.take(7).reversed()
-            }
+        FrequencyList("Simptomat më të shpeshta", symptomCounts, totalDays)
+        FrequencyList("Humori", moodCounts, totalDays)
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = "Ecuria e Ciklit (Fluksi vs Dhimbja)",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+private fun List<String>.countsByFrequency(): List<Pair<String, Int>> =
+    groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
+
+@Composable
+private fun LevelBar(level: Int, color: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (step in 1..3) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(6.dp)
+                    .background(
+                        if (step <= level) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                        CircleShape
                     )
-                    Text(
-                        text = "Të dhënat konfigurohen për 7 ditët e fundit të regjistruara.",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp)
-                            .padding(end = 8.dp)
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val count = lastSevenDays.size
-                            val widthStep = if (count > 1) size.width / (count - 1) else size.width
-                            val heightScale = size.height / 3.0f
-
-                            // Draw horizontal guidelines
-                            for (gridIdx in 0..3) {
-                                val gridY = size.height - (gridIdx * heightScale)
-                                drawLine(
-                                    color = Color.LightGray.copy(alpha = 0.2f),
-                                    start = Offset(0f, gridY),
-                                    end = Offset(size.width, gridY),
-                                    strokeWidth = 1.5f
-                                )
-                            }
-
-                            if (count > 0) {
-                                val flowPoints = lastSevenDays.mapIndexed { idx, day ->
-                                    Offset(idx * widthStep, size.height - (day.flow * heightScale))
-                                }
-                                val painPoints = lastSevenDays.mapIndexed { idx, day ->
-                                    Offset(idx * widthStep, size.height - (day.pain * heightScale))
-                                }
-
-                                // Connect line paths
-                                if (count > 1) {
-                                    for (i in 0 until count - 1) {
-                                        drawLine(
-                                            color = CrimsonRose,
-                                            start = flowPoints[i],
-                                            end = flowPoints[i+1],
-                                            strokeWidth = 5f
-                                        )
-                                        drawLine(
-                                            color = TwilightPurple,
-                                            start = painPoints[i],
-                                            end = painPoints[i+1],
-                                            strokeWidth = 5f
-                                        )
-                                    }
-                                }
-
-                                // Draw circular anchors
-                                flowPoints.forEach { pt ->
-                                    drawCircle(color = CrimsonRose, radius = 7f, center = pt)
-                                    drawCircle(color = Color.White, radius = 3.5f, center = pt)
-                                }
-                                painPoints.forEach { pt ->
-                                    drawCircle(color = TwilightPurple, radius = 7f, center = pt)
-                                    drawCircle(color = Color.White, radius = 3.5f, center = pt)
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Chart Legends
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(CrimsonRose))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Fluksi i Periodave", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                        
-                        Spacer(modifier = Modifier.width(20.dp))
-                        
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TwilightPurple))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Niveli i Dhimbjes", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-
-            // Top Symptoms Panel
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Simptomat më të Shpeshta 🩸",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (symptomCounts.isEmpty()) {
-                        Text(
-                            text = "Nuk ka ende simptoma të përsëritura të regjistruara.",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    } else {
-                        symptomCounts.forEach { entry ->
-                            val percent = (entry.value.toFloat() / totalDays * 100).toInt()
-                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(entry.key, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-                                    Text("$percent% (${entry.value} d)", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                // Linear progress bar
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(8.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .fillMaxWidth(fraction = entry.value.toFloat() / totalDays)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(TwilightPurple)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Mood Distribution Panel
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Harta e Humoreve 🌸",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (moodCounts.isEmpty()) {
-                        Text(
-                            text = "Nuk ka ende humore të regjistruara.",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        )
-                    } else {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            moodCounts.forEach { entry ->
-                                val moodPct = (entry.value.toFloat() / totalDays * 100).toInt()
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(BlossomGold.copy(alpha = 0.12f))
-                                        .border(1.dp, BlossomGold.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(entry.key, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("$moodPct%", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
+            )
         }
     }
 }
 
 @Composable
-fun MiniTag(text: String, color: Color) {
-    Box(
-        modifier = Modifier
-            .padding(end = 4.dp, bottom = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
+private fun FrequencyList(title: String, counts: List<Pair<String, Int>>, totalDays: Int) {
+    if (counts.isEmpty()) return
+    Spacer(modifier = Modifier.height(24.dp))
+    Text(
+        text = title,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    counts.forEach { (name, count) ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Text("$count nga $totalDays ditë", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
+@Composable
+private fun EmptyDiary(title: String, text: String) {
+    Column(modifier = Modifier.padding(top = 16.dp)) {
+        Text(
+            text = title,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(text = text, fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+
 // --- TAB 4: KESHILLA (HEALTH INSIGHTS VIEW) ---
+private class PhaseAdvice(
+    val name: String,
+    val color: Color,
+    val days: IntRange,
+    val overview: String,
+    val sections: List<Pair<String, List<String>>>
+)
+
 @Composable
 fun KeshillaView(viewModel: HenaViewModel) {
     val cycleLength by viewModel.cycleLength.collectAsStateWithLifecycle()
     val periodLength by viewModel.periodLength.collectAsStateWithLifecycle()
+    val lastPeriodStart by viewModel.lastPeriodStart.collectAsStateWithLifecycle()
     val phaseDays = PhaseDays(cycleLength, periodLength)
-    fun daysLabel(days: IntRange) = if (days.isEmpty()) "" else " (Dita ${days.first}-${days.last})"
-    val scrollState = rememberScrollState()
+    val cycleDay = viewModel.getCycleState(LocalDate.now(), lastPeriodStart, cycleLength, periodLength).cycleDay
+
+    val advice = listOf(
+        PhaseAdvice(
+            "Faza menstruale", CrimsonRose, phaseDays.menstrual,
+            "Estrogjeni dhe progesteroni janë në nivelin më të ulët. Lodhja dhe dhimbjet e lehta janë të zakonshme.",
+            listOf(
+                "Ushqimi" to listOf(
+                    "Ushqime me hekur: mish i kuq, spinaq, thjerrëza, bizele",
+                    "Ujë dhe çaj i ngrohtë, sipas dëshirës"
+                ),
+                "Lëvizja" to listOf(
+                    "Ecje, joga e lehtë ose shtrirje, nëse ju bëjnë mirë",
+                    "Mund të stërviteni si zakonisht kur ndiheni mirë"
+                ),
+                "Kujdesi" to listOf(
+                    "Ngrohtësi te barku për dhimbjet",
+                    "Ndërroni tamponin çdo 4 deri në 8 orë dhe pecetën kur lagët",
+                    "Lani duart para dhe pas ndërrimit"
+                )
+            )
+        ),
+        PhaseAdvice(
+            "Faza folikulare", TwilightPurple, phaseDays.follicular,
+            "Estrogjeni rritet dhe vezorja përgatit një vezë. Disa veta kanë më shumë energji në këto ditë.",
+            listOf(
+                "Ushqimi" to listOf(
+                    "Vakte të rregullta me perime, drithëra dhe proteina",
+                    "Vazhdoni me ushqime me hekur pas menstruacioneve të shumta"
+                ),
+                "Lëvizja" to listOf("Vrap, çiklizëm, kërcim ose forcë, sipas dëshirës"),
+                "Kujdesi" to listOf("Sekrecionet bëhen gradualisht më të lëngshme; kjo është normale")
+            )
+        ),
+        PhaseAdvice(
+            "Faza ovuluese", BlossomGold, phaseDays.fertile,
+            "Vezorja lëshon një vezë. Këto janë ditët kur shtatzënia ka më shumë gjasa. Data është vlerësim dhe mund të lëvizë nga muaji në muaj.",
+            listOf(
+                "Ushqimi" to listOf("Vazhdoni me vakte të rregullta dhe mjaftueshëm ujë"),
+                "Lëvizja" to listOf("Çdo ushtrim që bëni zakonisht"),
+                "Kujdesi" to listOf(
+                    "Sekrecionet e tejdukshme, si e bardha e vezës, janë normale",
+                    "Mund të ndieni një dhimbje të lehtë në njërën anë të barkut",
+                    "Mos u mbështetni te kjo datë si kontracepsion"
+                )
+            )
+        ),
+        PhaseAdvice(
+            "Faza luteale", LutealBlue, phaseDays.luteal,
+            "Progesteroni rritet pas ovulimit. Para menstruacioneve mund të shfaqen fryrje, gjoks i ndjeshëm ose ndryshime humori.",
+            listOf(
+                "Ushqimi" to listOf(
+                    "Më pak kripë nëse fryheni",
+                    "Më pak kafeinë nëse flini keq ose ndiheni në ankth"
+                ),
+                "Lëvizja" to listOf("Ecje, not ose biçikletë me ritëm që ju përshtatet"),
+                "Kujdesi" to listOf(
+                    "Gjumë në orar të rregullt",
+                    "Shënoni simptomat, që të shihni nëse përsëriten çdo muaj"
+                )
+            )
+        )
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .verticalScroll(scrollState)
     ) {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Edukimi dhe Këshillimi",
-            fontSize = 20.sp,
+            text = "Këshilla",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Text(
-            text = "Njiheni më mirë trupin tuaj me këshilla të bazuara në shkencë.",
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
-        )
+        Spacer(modifier = Modifier.height(8.dp))
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Phase 1 Card
-        InsightPhaseCard(
-            title = "1. Faza Menstruale${daysLabel(phaseDays.menstrual)}",
-            description = "Hormonet janë në nivelet më të ulëta. Kjo është koha kur mitra pastrohet. Mund të ndiheni të lodhura ose me dhimbje barku.",
-            tips = listOf(
-                "Pini çaj kamomili, xhinxheri dhe pelini të ngrohtë.",
-                "Zgjidhni ecje të lehta në vend të ushtrimeve intensive.",
-                "Përdorni ujë të ngrohtë me shishe silikoni për lehtësimin e krampeve."
-            ),
-            themeColor = CrimsonRose
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Phase 2 Card
-        InsightPhaseCard(
-            title = "2. Faza Folikulare${daysLabel(phaseDays.follicular)}",
-            description = "Estrogjeni fillon të rritet. Kjo rrit nivelet e energjisë, rregullon kolagjenin në lëkurë dhe bën që të ndiheni më optimiste.",
-            tips = listOf(
-                "Kjo është periudha e artë për stërvitje të forta dhe kreativitet.",
-                "Filloni projekte të reja ose organizoni daljet shoqërore.",
-                "Shtoni perime të freskëta dhe proteina në dietën tuaj."
-            ),
-            themeColor = TwilightPurple
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Phase 3 Card
-        InsightPhaseCard(
-            title = "3. Faza Ovuluese${daysLabel(phaseDays.fertile)}",
-            description = "Vezorja çliron vezën e pjekur. Estrogjeni dhe hormoni lutenizues arrijnë kulmin. Ditët tuaja më pjellore dhe me besim të plotë.",
-            tips = listOf(
-                "Rrezatoni tërheqje dhe energji komunikuese të paparë.",
-                "Periudhë mjaft e mirë për takime publike apo prezantime.",
-                "Konsumoni ushqime të pasura me fibra për të ndihmuar estrogjenin."
-            ),
-            themeColor = BlossomGold
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Phase 4 Card
-        InsightPhaseCard(
-            title = "4. Faza Luteale${daysLabel(phaseDays.luteal)}",
-            description = "Progesteroni rritet për të përgatitur shtatzëninë. Nëse nuk ndodh, nivelet e hormoneve bien shpejt, që mund të shkaktojë simptomat e PMS.",
-            tips = listOf(
-                "Nëse ndiheni të irrituara apo me ankth, bëni meditim të lehtë.",
-                "Zvogëloni sasinë e kripës për të shmangur fryrjen e trupit.",
-                "Konsumoni magnez (çokollatë e zezë, arra, tërshërë)."
-            ),
-            themeColor = BubblegumPink
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Doctor advice box
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Info,
-                    contentDescription = null,
-                    tint = CrimsonRose,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "Kur të konsultoheni me mjekun?",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Në rast se keni dhimbje jashtëzakonisht të forta që nuk lehtësohen me qetësues, gjakderdhje të çrregullt më shumë se 8 ditë apo mungesë cikli për më shumë se 3 muaj, ju lutem kontaktoni gjinekologun tuaj.",
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                }
-            }
+        advice.forEach { phase ->
+            // Start with today's phase open; it is only known once the saved dates are read.
+            key(phase.name, cycleDay) { PhaseAdviceSection(phase, isCurrent = cycleDay in phase.days) }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = "Kur të flisni me mjekun",
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Nëse keni dhimbje të forta që nuk lehtësohen me qetësues, gjakderdhje më shumë se 8 ditë ose mungesë menstruacionesh për më shumë se 3 muaj, flisni me gjinekologun. Këto këshilla janë informacion i përgjithshëm, jo këshillë mjekësore.",
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-fun InsightPhaseCard(
-    title: String,
-    description: String,
-    tips: List<String>,
-    themeColor: Color
-) {
-    var expanded by remember { mutableStateOf(false) }
+private fun PhaseAdviceSection(phase: PhaseAdvice, isCurrent: Boolean) {
+    var expanded by remember { mutableStateOf(isCurrent) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .border(
-                1.dp,
-                if (expanded) themeColor.copy(alpha = 0.4f) else Color.Transparent,
-                RoundedCornerShape(16.dp)
-            )
-            .clickable { expanded = !expanded },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp).animateContentSize()
+    Column(modifier = Modifier.fillMaxWidth().animateContentSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = if (expanded) "Mbyll" else "Hap") { expanded = !expanded }
+                .padding(vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(themeColor)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.size(12.dp).background(phase.color, CircleShape))
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = phase.name,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (!phase.days.isEmpty()) {
                     Text(
-                        text = title,
+                        text = "Ditët ${phase.days.first}–${phase.days.last} të ciklit" + if (isCurrent) ", jeni këtu sot" else "",
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Icon(
-                    imageVector = if (expanded) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (expanded) "Mbyll" else "Hap",
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    modifier = Modifier.size(16.dp)
-                )
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = description,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).rotate(if (expanded) -90f else 90f)
             )
+        }
 
-            if (expanded) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                )
-                Spacer(modifier = Modifier.height(10.dp))
+        if (expanded) {
+            Text(
+                text = phase.overview,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            phase.sections.forEach { (title, items) ->
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Këshilla praktike:",
-                    fontSize = 14.sp,
+                    text = title,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = themeColor
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                tips.forEach { t ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = "•",
-                            color = themeColor,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 6.dp)
-                        )
-                        Text(
-                            text = t,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                        )
+                items.forEach { item ->
+                    Row(modifier = Modifier.padding(top = 4.dp)) {
+                        Text("•", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(item, fontSize = 16.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(18.dp))
         }
     }
 }
@@ -3114,7 +2306,7 @@ fun DailyLogDeleteButton(viewModel: HenaViewModel, log: PeriodDay, modifier: Mod
             title = { Text("Fshi shënimin e datës ${log.dateString}?") },
             text = {
                 Column {
-                    Text("Kjo heq vetëm këtë shënim ditor. Ciklet, parametrat, kopjet rezervë dhe skedarët e eksportuar nuk fshihen. Kjo nuk mund të zhbëhet këtu.")
+                    Text("Kjo heq vetëm këtë shënim ditor. Ciklet, cilësimet, kopjet rezervë dhe skedarët e eksportuar nuk fshihen. Kjo nuk mund të zhbëhet këtu.")
                     if (pending) Text("Duke fshirë…")
                     if (deleteError.isNotEmpty()) Text(deleteError, color = MaterialTheme.colorScheme.error)
                 }
@@ -3225,35 +2417,30 @@ fun SymptomLogDialog(
     val dismiss = { if (editorOpen && !saving) { editorOpen = false; onDismiss() } }
     var flow by remember(logDate, viewModel) { mutableIntStateOf(existingLog?.flow ?: 0) }
     var pain by remember(logDate, viewModel) { mutableIntStateOf(existingLog?.pain ?: 0) }
-    var mood by remember(logDate, viewModel) { mutableStateOf(existingLog?.mood ?: "") }
+    var mood by remember(logDate, viewModel) { mutableStateOf(currentLabel(existingLog?.mood ?: "")) }
     var notes by remember(logDate, viewModel) { mutableStateOf(existingLog?.notes ?: "") }
 
     val activeSymptoms = remember(logDate, viewModel) {
         mutableStateListOf<String>().apply {
-            if (existingLog != null && existingLog.symptoms.isNotEmpty()) {
-                addAll(existingLog.symptoms.split(","))
-            }
+            addAll(symptomLabels(existingLog?.symptoms ?: ""))
         }
     }
 
     val availableSymptoms = listOf(
-        "Dhimbje barku 🩸", "Dhimbje koke 🧠", "Fryrje 🎈",
-        "Luhatje humori ⚡", "Lodhje 😴", "Puçrra 🌸",
-        "Dhimbje gjoksi ☕", "Mungesë gjumi 💤", "Ushqim epsh 🍫"
+        "Dhimbje barku", "Dhimbje koke", "Fryrje", "Luhatje humori", "Lodhje",
+        "Puçrra", "Dhimbje gjoksi", "Pagjumësi", "Dëshirë për ëmbëlsira"
     )
 
     val availableMoods = listOf(
-        "😊 E lumtur", "🌸 E qetë", "😴 E lodhur",
-        "⚡ E irrituar", "🥺 E ndjeshme", "🤒 Me dhimbje"
+        "E lumtur", "E qetë", "E lodhur", "E irrituar", "E ndjeshme", "Me dhimbje"
     )
 
     Dialog(onDismissRequest = dismiss) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp)
-                .shadow(24.dp, RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
+                .padding(vertical = 12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(
@@ -3269,7 +2456,7 @@ fun SymptomLogDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Regjistro Shenjat",
+                        text = "Regjistro ditën",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -3282,14 +2469,14 @@ fun SymptomLogDialog(
                 Text(
                     text = viewModel.formatToAlbanianDate(logDate),
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Flow picker
                 Text(
-                    text = "Fluksi Menstrual 🩸",
+                    text = "Rrjedhja",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3299,17 +2486,17 @@ fun SymptomLogDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("S'ka", "Lehtë", "Mesatar", "Shumë").forEachIndexed { index, label ->
+                    listOf("S'ka", "Lehtë", "Mesatare", "Shumë").forEachIndexed { index, label ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (flow == index) CrimsonRoseStrong else MaterialTheme.colorScheme.background
+                                    if (flow == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (flow == index) CrimsonRoseStrong else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (flow == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) flow = index }
@@ -3320,7 +2507,7 @@ fun SymptomLogDialog(
                                 text = label,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (flow == index) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (flow == index) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -3330,7 +2517,7 @@ fun SymptomLogDialog(
 
                 // Pain picker
                 Text(
-                    text = "Dhimbja e trupit ⚡",
+                    text = "Dhimbja",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3340,17 +2527,17 @@ fun SymptomLogDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    listOf("S'kam", "Lehtë", "Mesatare", "Fortë").forEachIndexed { index, label ->
+                    listOf("S'kam", "Lehtë", "Mesatare", "Shumë").forEachIndexed { index, label ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (pain == index) TwilightPurpleStrong else MaterialTheme.colorScheme.background
+                                    if (pain == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (pain == index) TwilightPurpleStrong else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
+                                    if (pain == index) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) pain = index }
@@ -3361,7 +2548,7 @@ fun SymptomLogDialog(
                                 text = label,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (pain == index) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (pain == index) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -3371,7 +2558,7 @@ fun SymptomLogDialog(
 
                 // Mood Selection
                 Text(
-                    text = "Humori sot 🌸",
+                    text = "Humori",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3388,11 +2575,11 @@ fun SymptomLogDialog(
                                 .padding(bottom = 4.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (isSelected) BlossomGold else MaterialTheme.colorScheme.background
+                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) BlossomGold else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) { if (editorOpen && !saving) mood = m }
@@ -3401,7 +2588,7 @@ fun SymptomLogDialog(
                             Text(
                                 text = m,
                                 fontSize = 14.sp,
-                                color = if (isSelected) Color.Black else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -3411,7 +2598,7 @@ fun SymptomLogDialog(
 
                 // Symptoms Multipicker
                 Text(
-                    text = "Simptomat tjera",
+                    text = "Simptomat",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3428,11 +2615,11 @@ fun SymptomLogDialog(
                                 .padding(bottom = 4.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.background
+                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
                                 )
                                 .border(
                                     1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                    if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable(enabled = editorOpen && !saving) {
@@ -3444,7 +2631,7 @@ fun SymptomLogDialog(
                             Text(
                                 text = s,
                                 fontSize = 14.sp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -3454,7 +2641,7 @@ fun SymptomLogDialog(
 
                 // Notes Textbox
                 Text(
-                    text = "Shënime shtesë",
+                    text = "Shënime",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -3464,14 +2651,14 @@ fun SymptomLogDialog(
                     value = notes,
                     onValueChange = { if (editorOpen && !saving) notes = it },
                     enabled = editorOpen && !saving,
-                    placeholder = { Text("Si ndiheni sot?", fontSize = 14.sp) },
+                    placeholder = { Text("Çdo gjë që doni të mbani mend", fontSize = 14.sp) },
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                     maxLines = 3,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     )
                 )
 
@@ -3581,9 +2768,8 @@ fun SettingsDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp)
-                .shadow(24.dp, RoundedCornerShape(24.dp)),
-            shape = RoundedCornerShape(24.dp),
+                .padding(vertical = 12.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(
@@ -3598,7 +2784,7 @@ fun SettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Rregullo Parametrat",
+                        text = "Cilësimet",
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -3615,7 +2801,7 @@ fun SettingsDialog(
                     text = "Emri juaj",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
@@ -3627,7 +2813,7 @@ fun SettingsDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     )
                 )
 
@@ -3635,15 +2821,15 @@ fun SettingsDialog(
 
                 // Cycle duration setting
                 Text(
-                    text = "Kohëzgjatja e Ciklit: $cycleSlider ditë",
+                    text = "Gjatësia e ciklit",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Midis ditës së parë të një cikli dhe ciklit tjetër (zakonisht 28).",
+                    text = "Nga dita e parë e menstruacioneve deri te fillimi tjetër, zakonisht 28 ditë.",
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 20.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -3684,15 +2870,15 @@ fun SettingsDialog(
 
                 // Period duration setting
                 Text(
-                    text = "Kohëzgjatja e Periodave: $periodSlider ditë",
+                    text = "Sa ditë zgjasin menstruacionet",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Sa ditë zgjat gjakderdhja zakonisht (zakonisht 3-7 ditë).",
+                    text = "Zakonisht 3 deri në 7 ditë.",
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 20.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -3733,15 +2919,15 @@ fun SettingsDialog(
 
                 // Last Period Start Date
                 Text(
-                    text = "Data e periodave të fundit (fillimi)",
+                    text = "Kur filluan menstruacionet e fundit",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Data ku filluan periodat e fundit në formatin: VVVV-MM-DD",
+                    text = "Shkruani viti-muaji-dita, p.sh. 2026-05-24.",
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
@@ -3753,7 +2939,7 @@ fun SettingsDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     )
                 )
 
@@ -3786,12 +2972,12 @@ fun SettingsDialog(
                             Icon(
                                 imageVector = Icons.Filled.Lock,
                                 contentDescription = null,
-                                tint = CrimsonRose,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Privatësia & Kodi PIN 🔒",
+                                text = "Kodi PIN",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -3800,9 +2986,9 @@ fun SettingsDialog(
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Mbroni të dhënat tuaja shëndetësore inteligjente duke aktivizuar një kod sigurie me 4 shifra.",
+                            text = "Kërkohet një kod me 4 shifra sa herë hapet aplikacioni.",
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 20.sp
                         )
 
@@ -3820,11 +3006,11 @@ fun SettingsDialog(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF10B981)) // Emerald green
+                                            .background(MaterialTheme.colorScheme.onSurface) // Emerald green
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Mbrojtja me PIN është Aktive",
+                                        text = "PIN-i është aktiv",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -3862,10 +3048,10 @@ fun SettingsDialog(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Mbrojtja me PIN nuk është aktive",
+                                        text = "PIN-i nuk është aktiv",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
 
@@ -3895,7 +3081,7 @@ fun SettingsDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = pinSuccessText,
-                                color = Color(0xFF10B981),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -3942,8 +3128,8 @@ fun SettingsDialog(
                                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = CrimsonRose,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                                         )
                                     )
                                     Button(
@@ -3992,8 +3178,8 @@ fun SettingsDialog(
                                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = CrimsonRose,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                                         )
                                     )
                                     Button(
@@ -4002,7 +3188,7 @@ fun SettingsDialog(
                                                 pinErrorText = "Kodet PIN nuk përputhen. Provoni përsëri."
                                             } else {
                                                 viewModel.savePin(tempPinInput)
-                                                pinSuccessText = "Mbrojtja me PIN u aktivizua! 🔒"
+                                                pinSuccessText = "PIN-i u aktivizua."
                                                 isPinSetupVisible = false
                                                 pinErrorText = ""
                                             }
@@ -4043,8 +3229,8 @@ fun SettingsDialog(
                                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
                                         shape = RoundedCornerShape(10.dp),
                                         colors = OutlinedTextFieldDefaults.colors(
-                                            focusedBorderColor = CrimsonRose,
-                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                                         )
                                     )
                                     Button(
@@ -4052,7 +3238,7 @@ fun SettingsDialog(
                                             pinScope.launch {
                                                 when (val result = viewModel.disablePin(existingPinVerifyInput)) {
                                                     PinResult.Correct -> {
-                                                        pinSuccessText = "Mbrojtja me PIN u çaktivizua! 🔓"
+                                                        pinSuccessText = "PIN-i u çaktivizua."
                                                         isPinSetupVisible = false
                                                         pinErrorText = ""
                                                     }
@@ -4112,12 +3298,12 @@ fun SettingsDialog(
                             Icon(
                                 imageVector = Icons.Filled.Info,
                                 contentDescription = null,
-                                tint = CrimsonRose,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Njoftimet & Përkujtuesit 🔔",
+                                text = "Përkujtuesit",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -4126,9 +3312,9 @@ fun SettingsDialog(
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Konfiguroni se cilat njoftime dëshironi të merrni për ciklin tuaj shëndetësor.",
+                            text = "Zgjidhni për çfarë doni të njoftoheni.",
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 20.sp
                         )
 
@@ -4138,7 +3324,7 @@ fun SettingsDialog(
                                 text = "Njoftimet janë të bllokuara, prandaj përkujtuesit nuk do të shfaqen.",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CrimsonRose,
+                                color = MaterialTheme.colorScheme.primary,
                                 lineHeight = 20.sp
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -4162,15 +3348,15 @@ fun SettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text(
-                                    text = "Përkujto fillimin e periodave",
+                                    text = "Fillimi i menstruacioneve",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Njofto 2 ditë përpara ciklit të parashikuar.",
+                                    text = "2 ditë para datës së parashikuar.",
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -4178,7 +3364,7 @@ fun SettingsDialog(
                                 onCheckedChange = { setReminder("remind_period", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = CrimsonRose,
+                                    checkedTrackColor = CrimsonRoseStrong,
                                     uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.surface
                                 )
@@ -4197,15 +3383,15 @@ fun SettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text(
-                                    text = "Përkujto ditët pjellore",
+                                    text = "Ditët pjellore",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Njofto kur fillon faza e ovulimit.",
+                                    text = "Ditën kur parashikohet të fillojnë.",
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -4213,7 +3399,7 @@ fun SettingsDialog(
                                 onCheckedChange = { setReminder("remind_fertile", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = CrimsonRose,
+                                    checkedTrackColor = CrimsonRoseStrong,
                                     uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.surface
                                 )
@@ -4232,15 +3418,15 @@ fun SettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text(
-                                    text = "Ditari i përditshëm i shenjave",
+                                    text = "Ditari",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Përkujtues çdo darkë për të regjistruar simptomat.",
+                                    text = "Çdo mbrëmje, për të regjistruar ditën.",
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -4248,7 +3434,7 @@ fun SettingsDialog(
                                 onCheckedChange = { setReminder("remind_daily", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = CrimsonRose,
+                                    checkedTrackColor = CrimsonRoseStrong,
                                     uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.surface
                                 )
@@ -4267,15 +3453,15 @@ fun SettingsDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text(
-                                    text = "Gjurmuesi i hidratimit 💧",
+                                    text = "Uji",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Përkujtues për të pirë ujë rregullisht gjatë ciklit.",
+                                    text = "Tri herë gjatë ditës.",
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Switch(
@@ -4283,7 +3469,7 @@ fun SettingsDialog(
                                 onCheckedChange = { setReminder("remind_water", it) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = CrimsonRose,
+                                    checkedTrackColor = CrimsonRoseStrong,
                                     uncheckedThumbColor = MaterialTheme.colorScheme.outline,
                                     uncheckedTrackColor = MaterialTheme.colorScheme.surface
                                 )
@@ -4296,15 +3482,15 @@ fun SettingsDialog(
                         Button(
                             onClick = {
                                 val activeToggles = mutableListOf<String>()
-                                if (remindPeriod) activeToggles.add("Parashikimi i Ciklit")
-                                if (remindFertile) activeToggles.add("Dritarja e Fertilitetit")
-                                if (remindDaily) activeToggles.add("Regjistrimi i Ditari")
-                                if (remindWater) activeToggles.add("Përkujtuesi Hidratimit")
+                                if (remindPeriod) activeToggles.add("fillimi i menstruacioneve")
+                                if (remindFertile) activeToggles.add("ditët pjellore")
+                                if (remindDaily) activeToggles.add("ditari")
+                                if (remindWater) activeToggles.add("uji")
                                 
                                 val contentText = if (activeToggles.isEmpty()) {
-                                    "Ju keni të çaktivizuara të gjitha njoftimet."
+                                    "Të gjithë përkujtuesit janë të fikur."
                                 } else {
-                                    "Njoftimet aktive: ${activeToggles.joinToString(", ")}."
+                                    "Përkujtuesit e ndezur: ${activeToggles.joinToString(", ")}."
                                 }
                                 if (!HenaNotifications.showTest(contextReg, contentText)) {
                                     Toast.makeText(
@@ -4314,13 +3500,13 @@ fun SettingsDialog(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = CrimsonRose.copy(alpha = 0.1f),
-                                contentColor = CrimsonRose
+                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Testo Njoftimet 🧪", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Dërgo një njoftim prove", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -4341,7 +3527,7 @@ fun SettingsDialog(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(text = "Rikthehu", fontSize = 14.sp)
+                        Text(text = "Anulo", fontSize = 14.sp)
                     }
 
                     Button(
@@ -4392,7 +3578,7 @@ fun PinLockScreen(viewModel: HenaViewModel) {
             when (val result = viewModel.unlockWithPin(enteredCode, attemptEpoch)) {
                 PinResult.Correct -> {
                     isError = false
-                    feedbackMessage = "U hap me sukses!"
+                    feedbackMessage = "U hap."
                 }
                 PinResult.Wrong -> {
                     isError = true
@@ -4411,14 +3597,7 @@ fun PinLockScreen(viewModel: HenaViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.background
-                    )
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -4431,13 +3610,13 @@ fun PinLockScreen(viewModel: HenaViewModel) {
             modifier = Modifier
                 .size(80.dp)
                 .clip(CircleShape)
-                .background(CrimsonRose.copy(alpha = 0.1f)),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Lock,
                 contentDescription = null,
-                tint = CrimsonRose,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(36.dp)
             )
         }
@@ -4445,7 +3624,7 @@ fun PinLockScreen(viewModel: HenaViewModel) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Hëna 🌙",
+            text = "Hëna",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -4453,21 +3632,12 @@ fun PinLockScreen(viewModel: HenaViewModel) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = "Mbrojtja e të Dhënave",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
         // Status Feedback Message
         Text(
             text = feedbackMessage,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (isError) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier
                 .padding(horizontal = 32.dp)
@@ -4566,7 +3736,7 @@ fun PinLockScreen(viewModel: HenaViewModel) {
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (key == "⌫" || key == "C") {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }

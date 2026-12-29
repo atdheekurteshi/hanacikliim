@@ -47,10 +47,10 @@ object HenaNotifications {
 
     /** With a PIN set, the text says nothing about health, because anyone can read a notification. */
     fun show(context: Context, reminder: Reminder, pinEnabled: Boolean): Boolean =
-        post(context, reminder.ordinal, "Hëna 🌙", if (pinEnabled) NEUTRAL_TEXT else reminder.text)
+        post(context, reminder.ordinal, "Hëna", if (pinEnabled) NEUTRAL_TEXT else reminder.text)
 
     fun showTest(context: Context, text: String): Boolean =
-        post(context, TEST_ID, "Hëna 🌙 Testimi i Njoftimeve", text)
+        post(context, TEST_ID, "Njoftim prove nga Hëna", text)
 
     private fun post(context: Context, id: Int, title: String, text: String): Boolean {
         createChannel(context)
@@ -61,7 +61,7 @@ object HenaNotifications {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val lockScreenVersion = builder(context, "Hëna 🌙", NEUTRAL_TEXT).build()
+        val lockScreenVersion = builder(context, "Hëna", NEUTRAL_TEXT).build()
         val notification = builder(context, title, text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

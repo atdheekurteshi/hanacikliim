@@ -30,9 +30,12 @@ class NativeAnchorSource(unittest.TestCase):
 
     def test_indicator_values_do_not_display_zero_day_estimates_for_neutral_state(self):
         dash=self.ui.split('fun SotDashboard(',1)[1].split('// --- TAB 2:',1)[0]
-        self.assertIn('value = if (cycleState.cycleDay > 0) "Pas ${cycleState.nextPeriodDaysLeft} ditësh" else "S\'ka të dhëna"',dash)
-        self.assertIn('value = if (cycleState.cycleDay <= 0) "S\'ka të dhëna"',dash)
-        self.assertEqual(dash.count('else "Plotëso parametrat"')+dash.count('"Plotëso parametrat" else'),2)
+        guard=dash.index('if (cycleState.cycleDay > 0) {')
+        end=dash.index('\n        }\n',guard)
+        for value in ['inDays(cycleState.nextPeriodDaysLeft)','inDays(cycleState.ovulationDayLeft)']:
+            self.assertEqual(dash.count(value),1)
+            self.assertTrue(guard<dash.index(value)<end)
+        self.assertIn('if (hasCycle) "Dita ${cycleState.cycleDay}" else "Ende pa të dhëna"',dash)
 
     def test_calendar_checks_date_and_lengths_before_modulo(self):
         cal=self.ui.split('fun KalendariView(',1)[1].split('fun DetailBadgeRow',1)[0]

@@ -39,7 +39,7 @@ class CycleDeleteSource(unittest.TestCase):
         self.assertIn('deleteTarget === target',cancel)
         self.assertNotIn('viewModel.',cancel)
         self.assertNotIn('editingCycleId = null',cancel)
-        self.assertIn('Shënimet ditore dhe parametrat nuk fshihen.',modal)
+        self.assertIn('Shënimet ditore dhe cilësimet nuk fshihen.',modal)
 
     def test_only_confirmed_deleted_clears_matching_draft_failure_keeps_target(self):
         modal=self.ui.split('deleteTarget?.let { target ->',1)[1]
